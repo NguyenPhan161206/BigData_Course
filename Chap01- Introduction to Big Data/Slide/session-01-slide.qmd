@@ -1,0 +1,240 @@
+---
+title: "Nền tảng & Sự tiến hóa của Big Data"
+subtitle: "Buổi 01 — Big Data"
+author: "Giảng viên"
+lang: vi
+format:
+  revealjs:
+    theme: moon
+    slide-number: true
+    transition: fade
+    footer: "Big Data · Buổi 01"
+    smaller: true
+    scrollable: false
+  pdf:
+    documentclass: beamer
+    classoption: aspectratio=169
+    theme: Madrid
+    colortheme: seahorse
+    fontsize: 10pt
+    toc: false
+    slide-level: 2
+  docx:
+    toc: false
+---
+
+## Mục tiêu bài học
+
+Sau buổi học này, sinh viên có thể:
+
+1. **Nhớ và giải thích** được định nghĩa Big Data và đặc trưng 3Vs (Volume, Velocity, Variety) qua các ví dụ thực tế tại Việt Nam (Shopee, MoMo).
+2. **Phân biệt** được RDBMS (OLTP), Data Warehouse (OLAP) và Data Lake về mục đích sử dụng, cấu trúc dữ liệu và đối tượng người dùng.
+3. **Giải thích** được lý do tại sao doanh nghiệp cần chuyển dịch từ kiến trúc truyền thống sang kiến trúc dữ liệu lớn.
+
+> **Hình thức kiểm tra trên lớp:** Vấn đáp cá nhân nhanh (3–5 phút/SV) dựa trên bộ câu hỏi tự kiểm tra và kết quả hội thoại với AI.
+
+---
+
+## Bản đồ kiến thức
+
+```text
+Nền tảng & Sự tiến hóa của Big Data
+├── Lịch sử & sự chuyển dịch của dữ liệu                ⭐
+│   ├── Dữ liệu trong lịch sử nhân loại
+│   └── Tại sao dữ liệu đang chuyển đổi kinh doanh
+├── Định nghĩa & Đặc trưng Big Data                      ⭐⭐⭐
+│   ├── Volume — Khối lượng dữ liệu khổng lồ             ⭐⭐⭐
+│   ├── Velocity — Tốc độ sinh ra và xử lý               ⭐⭐⭐
+│   ├── Variety — Đa dạng định dạng (structured/semi/un) ⭐⭐⭐
+│   └── Veracity & Value (5Vs mở rộng)                   ⭐
+└── Kiến trúc lưu trữ & xử lý dữ liệu                    ⭐⭐⭐
+    ├── RDBMS / OLTP (Hệ quản trị CSDL quan hệ)          ⭐⭐
+    ├── Data Warehouse / OLAP (Kho dữ liệu phân tích)    ⭐⭐⭐
+    └── Data Lake (Hồ dữ liệu thô)                       ⭐⭐⭐
+```
+
+⭐⭐⭐ Chắc chắn kiểm tra · ⭐⭐ Có thể xuất hiện · ⭐ Tham khảo thêm
+
+---
+
+## Lịch sử & Sự chuyển dịch dữ liệu
+
+**Khởi nguồn:** Từ thời cổ đại, con người đã lưu trữ thông tin (trên thẻ đất sét, giấy da) chủ yếu để ghi chép thuế, sở hữu đất đai và giao dịch thương mại.
+
+**Sự phát triển của dữ liệu số:**
+
+- **Thế kỷ 20:** Sự ra đời của máy tính giúp tự động hóa ghi chép kế toán và giao dịch. Dữ liệu bắt đầu được số hóa dưới dạng bảng lưu trữ có cấu trúc.
+- **Thế kỷ 21:** Sự bùng nổ của Internet, mạng xã hội, thiết bị di động và cảm biến IoT đã thay đổi bản chất của dữ liệu: không chỉ lớn hơn mà còn nhanh hơn và phức tạp hơn.
+
+---
+
+## Tại sao dữ liệu đang chuyển đổi thế giới kinh doanh?
+
+**Mô hình kinh doanh dựa trên cảm tính:** Trước đây, các nhà quản lý đưa ra quyết định dựa trên kinh nghiệm cá nhân hoặc các báo cáo thống kê định kỳ chậm trễ.
+
+**Mô hình kinh doanh dựa trên dữ liệu (Data-Driven):**
+
+- Tối ưu hóa vận hành thời gian thực (ví dụ: Grab tự động điều chỉnh giá chuyến đi dựa trên cung/cầu và thời tiết tại giây đó).
+- Cá nhân hóa trải nghiệm khách hàng (ví dụ: Netflix, Shopee đề xuất sản phẩm dựa trên lịch sử click chuột của từng cá nhân).
+- Dự báo xu hướng tương lai để giảm thiểu rủi ro tồn kho hoặc phát hiện gian lận tài chính.
+
+---
+
+## Định nghĩa Big Data & Đặc trưng: Volume (Khối lượng)
+
+**Định nghĩa Big Data:** Là thuật ngữ dùng để chỉ các tập dữ liệu có quy mô cực kỳ lớn, tốc độ sinh ra nhanh và đa dạng về định dạng mà các phần mềm quản trị cơ sở dữ liệu truyền thống không có khả năng thu thập, lưu trữ và xử lý hiệu quả.
+
+**Volume (Khối lượng dữ liệu):**
+
+- Đo lường bằng Terabytes (TB), Petabytes (PB) hoặc Exabytes (EB).
+- *Analogy:* Giống như một thư viện khổng lồ chứa hàng tỷ cuốn sách thay vì một vài tủ sách nhỏ của gia đình.
+- *Ví dụ thực tế:* Shopee Việt Nam phải lưu trữ lịch sử giao dịch, lượt xem, tìm kiếm của hàng chục triệu người dùng tích lũy qua nhiều năm, lên tới quy mô hàng trăm Terabytes dữ liệu.
+
+---
+
+## Đặc trưng: Velocity (Tốc độ)
+
+**Velocity (Tốc độ dữ liệu):**
+
+- Tốc độ mà dữ liệu mới được sinh ra và tốc độ hệ thống cần xử lý/phản hồi thời gian thực.
+- *Analogy:* Giống như vòi nước chữa cháy phun xối xả liên tục so với dòng nước chảy nhỏ giọt từ vòi nước gia đình.
+- *Ví dụ thực tế:* Ứng dụng ví điện tử MoMo xử lý hàng ngàn giao dịch thanh toán trong mỗi giây vào các khung giờ cao điểm (như ngày hội săn sale). Hệ thống phải kiểm tra số dư và xác nhận giao dịch trong mili-giây để tránh làm gián đoạn trải nghiệm của khách hàng.
+
+---
+
+## Đặc trưng: Variety (Đa dạng)
+
+**Variety (Đa dạng định dạng):**
+
+- Dữ liệu không còn bó hẹp trong các bảng số liệu ngăn nắp mà xuất hiện dưới 3 dạng:
+  - **Cấu trúc (Structured):** Bảng SQL chứa mã khách hàng, ngày mua, số tiền.
+  - **Bán cấu trúc (Semi-structured):** Định dạng XML, JSON ghi lại log hoạt động click chuột của người dùng.
+  - **Phi cấu trúc (Unstructured):** Ảnh CMND/CCCD để định danh, file âm thanh ghi âm cuộc gọi của tổng đài chăm sóc khách hàng.
+- *Analogy:* Một thùng hàng hỗn hợp chứa cả hộp gỗ vuông vắn, túi chất lỏng và các linh kiện góc cạnh hình thù kỳ dị.
+
+---
+
+## Đặc trưng mở rộng: Veracity & Value
+
+**Veracity (Độ tin cậy):**
+
+- Độ chính xác, sạch sẽ và đáng tin cậy của dữ liệu. Big Data thường chứa nhiều dữ liệu rác (nhiễu, thiếu thông tin). Thách thức lớn là lọc sạch dữ liệu để tránh đưa ra quyết định kinh doanh sai lệch.
+
+**Value (Giá trị):**
+
+- Giá trị kinh tế mà dữ liệu mang lại cho doanh nghiệp sau khi phân tích. Dữ liệu lớn chỉ có giá trị khi nó trả lời được câu hỏi kinh doanh cụ thể.
+- > ⚠️ Lưu ý: Sở hữu nhiều dữ liệu không đồng nghĩa với có nhiều giá trị nếu doanh nghiệp thiếu năng lực phân tích. Dữ liệu thô không có giá trị cho đến khi được khai phá.
+
+---
+
+## Hệ quản trị CSDL quan hệ: RDBMS / OLTP
+
+**Định nghĩa:** Hệ thống được thiết kế để quản lý các giao dịch kinh doanh hằng ngày một cách nhanh chóng và chính xác (như tạo đơn hàng mới, cập nhật số dư tài khoản).
+
+**Đặc điểm cốt lõi:**
+
+- Dữ liệu dạng bảng (hàng và cột) có quan hệ chặt chẽ.
+- Tuân thủ ACID để đảm bảo giao dịch không bị lỗi giữa chừng (ví dụ: chuyển khoản ngân hàng).
+- *Ví dụ:* MySQL, PostgreSQL, Oracle SQL lưu trữ hóa đơn của WinMart.
+
+```mermaid
+graph LR
+    A["Giao dịch mua hàng"] --> B["Hệ thống OLTP (MySQL)"]
+    B --> C["Cập nhật kho & Ví"]
+```
+
+---
+
+## Kho dữ liệu phân tích: Data Warehouse / OLAP
+
+**Định nghĩa:** Hệ thống lưu trữ tập trung dữ liệu đã được chuẩn hóa từ nhiều nguồn khác nhau nhằm phục vụ mục đích phân tích, lập báo cáo và hỗ trợ ra quyết định kinh doanh.
+
+**Đặc điểm cốt lõi:**
+
+- Sử dụng phương pháp **Schema-on-Write** (dữ liệu phải được làm sạch và định hình cấu trúc trước khi đưa vào kho).
+- Tối ưu hóa cho các câu truy vấn đọc dữ liệu lớn (quét hàng triệu dòng để tính doanh thu năm).
+- Đối tượng sử dụng: Nhà quản lý, chuyên viên phân tích dữ liệu (BI Analysts).
+
+```mermaid
+graph LR
+    A["MySQL (Bán hàng)"] --> D["ETL (Làm sạch)"]
+    B["MongoDB (Ứng dụng)"] --> D
+    D --> E["Data Warehouse (OLAP)"]
+    E --> F["Báo cáo BI"]
+```
+
+---
+
+## Tại sao phải tách biệt OLTP và OLAP?
+
+> ⚠️ Đây là sai lầm phổ biến của nhiều doanh nghiệp nhỏ khi cố gắng chạy các báo cáo phân tích trực tiếp trên cơ sở dữ liệu giao dịch (OLTP).
+
+**Hậu quả khi không tách biệt:**
+
+- Truy vấn OLAP quét hàng triệu dòng dữ liệu để tính toán doanh thu sẽ khóa bảng dữ liệu, làm tê liệt hệ thống bán hàng (OLTP), khiến khách hàng không thể thanh toán đơn hàng mới.
+- Do đó, doanh nghiệp bắt buộc phải tách riêng: dữ liệu giao dịch chạy trên OLTP hằng ngày, sau đó được gom lại (thường vào ban đêm) và nạp vào OLAP để phục vụ phân tích.
+
+---
+
+## Hồ dữ liệu thô: Data Lake
+
+**Định nghĩa:** Kho lưu trữ trung tâm cho phép giữ lại toàn bộ dữ liệu thô ở định dạng gốc (cấu trúc, bán cấu trúc và phi cấu trúc) với chi phí thấp, không cần định nghĩa cấu trúc từ trước.
+
+**Đặc điểm cốt lõi:**
+
+- Sử dụng phương pháp **Schema-on-Read** (dữ liệu nạp vào ngay ở dạng thô, khi nào cần phân tích mới định nghĩa cấu trúc và xử lý).
+- Chi phí lưu trữ rất rẻ (sử dụng các tệp tin lưu trên ổ cứng thông thường).
+- Đối tượng sử dụng: Kỹ sư dữ liệu (Data Engineers) và nhà khoa học dữ liệu (Data Scientists) để làm AI/Machine Learning.
+
+---
+
+## So sánh cơ chế Schema: Write vs Read
+
+| Tiêu chí | Schema-on-Write (Data Warehouse) | Schema-on-Read (Data Lake) |
+| :--- | :--- | :--- |
+| **Cơ chế** | Dữ liệu phải được định dạng cấu trúc trước khi lưu trữ. | Dữ liệu được đẩy vào kho ở dạng thô nguyên bản. |
+| **Ưu điểm** | Dữ liệu cực kỳ sạch, truy vấn báo cáo rất nhanh và nhất quán. | Nạp dữ liệu cực nhanh, linh hoạt, lưu trữ được mọi định dạng. |
+| **Nhược điểm** | Mất nhiều thời gian thiết kế schema ban đầu, khó thay đổi. | Dễ trở thành "Đầm lầy dữ liệu" (Data Swamp) nếu không quản lý. |
+
+---
+
+## So sánh: RDBMS vs Data Warehouse vs Data Lake
+
+| Tiêu chí | RDBMS (OLTP) | Data Warehouse (OLAP) | Data Lake |
+| :--- | :--- | :--- | :--- |
+| **Dữ liệu** | Cấu trúc (Bảng) | Cấu trúc (Được tối ưu) | Cấu trúc + Bán + Phi cấu trúc |
+| **Mục đích** | Giao dịch hằng ngày | Báo cáo, phân tích | Khám phá, AI, lưu trữ thô |
+| **Cơ chế** | Schema-on-Write | Schema-on-Write | Schema-on-Read |
+| **Chi phí** | Đắt đỏ | Trung bình đến Đắt | Rất rẻ |
+| **Tốc độ nạp**| Nhanh (từng giao dịch)| Chậm (qua quy trình ETL) | Rất nhanh (đẩy file thô) |
+
+---
+
+## Tóm tắt bài học
+
+| Khái niệm | Định nghĩa ngắn | Ví dụ điển hình |
+| :--- | :--- | :--- |
+| **Big Data (3Vs)** | Dữ liệu lớn vượt khả năng xử lý của công cụ truyền thống. | Dữ liệu log click chuột của Shopee Việt Nam. |
+| **RDBMS (OLTP)** | Hệ thống quản lý các giao dịch ghi chép hằng ngày. | Cơ sở dữ liệu lưu hóa đơn bán hàng tại quầy WinMart. |
+| **Data Warehouse** | Kho dữ liệu cấu trúc tập trung phục vụ phân tích báo cáo. | Hệ thống phân tích doanh số hàng tháng của Tiki. |
+| **Data Lake** | Hồ lưu trữ mọi định dạng dữ liệu thô với chi phí rẻ. | Lưu trữ ảnh chân dung xác minh KYC khách hàng ví MoMo. |
+
+---
+
+## Câu hỏi ôn tập & Thảo luận
+
+1. Phân biệt sự khác nhau căn bản giữa cơ sở dữ liệu quan hệ (RDBMS) và Kho dữ liệu (Data Warehouse).
+2. Hãy chỉ ra điểm nghẽn lớn nhất của Data Warehouse khi doanh nghiệp muốn lưu trữ và phân tích dữ liệu âm thanh ghi âm các cuộc gọi chăm sóc khách hàng của tổng đài.
+3. Một startup công nghệ tài chính tại Việt Nam đang có khoảng 50,000 giao dịch mỗi ngày. Họ có cần xây dựng hệ thống Big Data hay Data Lake không? Tại sao?
+
+---
+
+## Bài tập về nhà
+
+**Yêu cầu tự học và thực hành:**
+
+- Đọc kỹ tài liệu tự học: `SinhVien/session-01-sv.qmd`.
+- Hoàn thành bài tập thực hành trên máy tính: `SinhVien/Exercises/exercise-session-01.md`.
+- Sử dụng AI theo 3 prompt gợi ý ở Phần 5 của tài liệu SV để luyện tập phản biện tư duy thiết kế.
+
+> **Chuẩn bị cho buổi học tiếp theo:** Tìm hiểu về xu hướng Public Cloud trong Big Data và mô hình Data Lakehouse.

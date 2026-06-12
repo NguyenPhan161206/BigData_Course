@@ -1,0 +1,179 @@
+---
+title: "Buổi 01 — Nền tảng & Sự tiến hóa của Big Data (Sinh viên)"
+subtitle: "Big Data"
+author: "Sinh viên"
+date: today
+lang: vi
+format:
+  html:
+    toc: true
+    number-sections: true
+    colorlinks: true
+  pdf:
+    documentclass: article
+    papersize: a4
+    toc: true
+    number-sections: true
+    colorlinks: true
+---
+
+# Phần 1: Thông tin chung
+
+**Mục tiêu học tập:**
+
+1. (CLO1) Nhớ và giải thích được định nghĩa Big Data và 3 đặc trưng cốt lõi (Volume, Velocity, Variety) bằng ví dụ doanh nghiệp thực tế tại Việt Nam.
+2. (CLO2) Phân biệt được sự khác nhau căn bản giữa RDBMS (OLTP), Data Warehouse (OLAP) và Data Lake — và nhận biết được khi nào nên chọn kiến trúc nào.
+3. (CLO2) Giải thích được tại sao các doanh nghiệp lại cần chuyển đổi từ hệ thống xử lý dữ liệu truyền thống sang kiến trúc Big Data.
+
+**Thời gian tự học ước tính:** ~3.5 giờ
+
+**Hình thức kiểm tra trên lớp:** Vấn đáp cá nhân nhanh (3–5 phút/SV). Giảng viên sẽ hỏi thẳng về bất kỳ khái niệm nào trong bản đồ kiến thức, đặc biệt các câu hỏi yêu cầu phân biệt và phản biện.
+
+# Phần 2: Cấu trúc tri thức cốt lõi
+
+```text
+Nền tảng & Sự tiến hóa của Big DataQuarto: 
+├── Lịch sử & sự chuyển dịch của dữ liệu                ⭐
+│   ├── Dữ liệu trong lịch sử nhân loại
+│   └── Tại sao dữ liệu đang chuyển đổi thế giới kinh doanh
+├── Định nghĩa & Đặc trưng Big Data                      ⭐⭐⭐
+│   ├── Volume — Khối lượng dữ liệu khổng lồ             ⭐⭐⭐
+│   ├── Velocity — Tốc độ sinh ra và xử lý               ⭐⭐⭐
+│   ├── Variety — Đa dạng định dạng (structured/semi/unstructured) ⭐⭐⭐
+│   └── Veracity & Value (5Vs mở rộng)                   ⭐
+└── Kiến trúc lưu trữ & xử lý dữ liệu                    ⭐⭐⭐
+    ├── RDBMS / OLTP (Hệ quản trị CSDL quan hệ)          ⭐⭐
+    ├── Data Warehouse / OLAP (Kho dữ liệu phân tích)    ⭐⭐⭐
+    └── Data Lake (Hồ dữ liệu thô)                       ⭐⭐⭐
+```
+
+⭐⭐⭐ Chắc chắn kiểm tra · ⭐⭐ Có thể xuất hiện · ⭐ Tham khảo thêm
+
+# Phần 3: Hướng dẫn tự học chi tiết
+
+Hãy đi tuần tự qua từng bước. Mỗi bước có prompt cụ thể để bạn hỏi AI (ChatGPT / Gemini / Claude).
+
+---
+
+**CHỦ ĐỀ 1: Định nghĩa & Đặc trưng Big Data (3Vs)** ⭐⭐⭐
+
+1. **Bước 1 — Hình dung ban đầu (Định nghĩa & Ẩn dụ)**
+
+   - Xem video: *What is Big Data* (link ở Phần 4).
+   - Prompt 1: *"Hãy giải thích Big Data là gì và đặc trưng 3Vs (Volume, Velocity, Variety) bằng một phép ẩn dụ cụ thể về hệ thống quản lý siêu thị VinMart — một sinh viên kinh tế chưa học lập trình phải hiểu ngay được."*
+
+2. **Bước 2 — Đào sâu bản chất & Khởi nguồn**
+
+   - Prompt 2: *"Tại sao người ta cần phát minh ra khái niệm Big Data và các công nghệ mới thay vì chỉ dùng cơ sở dữ liệu MySQL thông thường như trước? Điểm giới hạn cốt lõi của hệ thống truyền thống là gì khi đối mặt với đặc trưng Variety và Velocity?"*
+
+3. **Bước 3 — Ứng dụng & Thực tế (bối cảnh Việt Nam)**
+
+   - Prompt 3: *"Cho tôi 2 ví dụ thực tế về cách doanh nghiệp Việt Nam (VD: Shopee Việt Nam, MoMo, hoặc Vietcombank) đang đối mặt với cả 3 đặc trưng Volume, Velocity, Variety cùng lúc. Nếu họ chỉ dùng MySQL để lưu trữ toàn bộ dữ liệu đó, hệ thống sẽ gặp vấn đề gì cụ thể?"*
+
+4. **Bước 4 — Giới hạn & Điểm mù** ← **BẮT BUỘC — KHÔNG BỎ QUA**
+
+   - Prompt 4: *"Điểm yếu và giới hạn của khái niệm Big Data là gì? Hãy đưa ra 1 tình huống cụ thể trong kinh doanh mà một doanh nghiệp KHÔNG NÊN vội vàng xây dựng hệ thống Big Data — và nếu họ vẫn làm, hậu quả thực tế là gì (chi phí, sự phức tạp không cần thiết)?"*
+
+5. **Bước 5 — Thực hành & Tự kiểm tra (AI làm giám khảo)**
+
+   - Prompt 5: *"Đóng vai một chuyên gia tư vấn dữ liệu đang phỏng vấn ứng viên, hãy mô tả một bài toán thực tế của một chuỗi nhà thuốc tại Việt Nam (có dữ liệu bán hàng, camera, và đơn thuốc giấy scan). ĐỐ TÔI xác định đặc trưng nào trong 3Vs là thách thức lớn nhất với họ và tại sao. Chờ tôi trả lời xong rồi mới nhận xét."*
+
+---
+
+**CHỦ ĐỀ 2: Data Warehouse / OLAP** ⭐⭐⭐
+
+1. **Bước 1 — Hình dung ban đầu (Định nghĩa & Ẩn dụ)**
+
+   - Xem video: *What is a Data Warehouse* (link ở Phần 4).
+   - Prompt 1: *"Hãy giải thích Data Warehouse và OLAP là gì bằng ẩn dụ về phòng kế toán của một công ty bán lẻ Việt Nam. Họ thu thập hóa đơn từ nhiều chi nhánh và tổng hợp báo cáo doanh thu theo tháng — cái nào tương ứng với OLTP và cái nào tương ứng với OLAP?"*
+
+2. **Bước 2 — Đào sâu bản chất & Khởi nguồn**
+
+   - Prompt 2: *"Tại sao một công ty lại cần tách riêng hệ thống giao dịch (OLTP/RDBMS) ra khỏi hệ thống phân tích (OLAP/Data Warehouse) thay vì chạy báo cáo thống kê ngay trên database giao dịch? Điều gì sẽ xảy ra nếu họ không tách?"*
+
+3. **Bước 3 — Ứng dụng & Thực tế (bối cảnh Việt Nam)**
+
+   - Prompt 3: *"Cho tôi 2 ví dụ thực tế về cách các doanh nghiệp như Tiki hoặc một ngân hàng Việt Nam dùng Data Warehouse. Nếu không có Data Warehouse, ban lãnh đạo sẽ gặp vấn đề gì khi cần số liệu để đưa ra quyết định kinh doanh?"*
+
+4. **Bước 4 — Giới hạn & Điểm mù** ← **BẮT BUỘC — KHÔNG BỎ QUA**
+
+   - Prompt 4: *"Điểm yếu chí mạng của Data Warehouse là gì khi đối mặt với dữ liệu không có cấu trúc (như bình luận mạng xã hội, ảnh sản phẩm, file ghi âm tổng đài)? Hãy đưa ra 1 tình huống kinh doanh cụ thể mà Data Warehouse hoàn toàn không phù hợp và giải thích tại sao."*
+
+5. **Bước 5 — Thực hành & Tự kiểm tra (AI làm giám khảo)**
+
+   - Prompt 5: *"Đóng vai Giám đốc Công nghệ của VinGroup, hãy đưa ra một tình huống: doanh nghiệp đang có đồng thời dữ liệu giao dịch mua hàng (có cấu trúc), video camera cửa hàng (phi cấu trúc), và log ứng dụng điện thoại (bán cấu trúc). ĐỐ TÔI biết cái gì nên vào Data Warehouse và cái gì KHÔNG. Chờ tôi trả lời rồi mới nhận xét."*
+
+---
+
+**CHỦ ĐỀ 3: Data Lake** ⭐⭐⭐
+
+1. **Bước 1 — Hình dung ban đầu (Định nghĩa & Ẩn dụ)**
+
+   - Xem video: *Data Lake vs Data Warehouse* (link ở Phần 4).
+   - Prompt 1: *"Hãy giải thích Data Lake là gì bằng ẩn dụ về một kho hàng khổng lồ — so sánh với Data Warehouse như một kệ hàng có nhãn dán gọn gàng. Một sinh viên kinh tế chưa biết lập trình phải hiểu được ngay."*
+
+2. **Bước 2 — Đào sâu bản chất & Khởi nguồn**
+
+   - Prompt 2: *"Tại sao người ta phát minh ra Data Lake trong khi đã có Data Warehouse? Sự khác biệt cốt lõi nhất giữa 'Schema-on-Write' (Data Warehouse) và 'Schema-on-Read' (Data Lake) là gì? Dùng ví dụ thực tế để giải thích."*
+
+3. **Bước 3 — Ứng dụng & Thực tế (bối cảnh Việt Nam)**
+
+   - Prompt 3: *"Cho tôi 2 ví dụ về loại dữ liệu mà doanh nghiệp Việt Nam (VD: Grab Việt Nam, VinAI) lưu vào Data Lake nhưng KHÔNG THỂ lưu vào Data Warehouse truyền thống. Tại sao Data Lake phù hợp hơn trong các trường hợp đó?"*
+
+4. **Bước 4 — Giới hạn & Điểm mù** ← **BẮT BUỘC — KHÔNG BỎ QUA**
+
+   - Prompt 4: *"Data Lake có một 'cái bẫy' nổi tiếng gọi là 'Data Swamp' (Đầm lầy dữ liệu). Điểm yếu chí mạng đó là gì? Hãy cho tôi 1 tình huống thực tế mà một công ty đã xây Data Lake nhưng sau 2 năm dữ liệu trở nên vô dụng vì không quản lý được — và giải thích nguyên nhân kỹ thuật."*
+
+5. **Bước 5 — Thực hành & Tự kiểm tra (AI làm giám khảo)**
+
+   - Prompt 5: *"Đóng vai chuyên gia kiến trúc dữ liệu, hãy mô tả một tình huống ngắn về một startup fintech Việt Nam mới ra mắt đang thu thập: log giao dịch, ảnh CMND xác minh KYC, và bình luận mạng xã hội về thương hiệu. ĐỐ TÔI phân loại cái nào đưa vào Data Warehouse, cái nào đưa vào Data Lake. Chờ tôi trả lời rồi nhận xét chi tiết."*
+
+# Phần 4: Tài nguyên học tập chi tiết
+
+**Khái niệm Big Data & 3Vs:**
+
+- [https://www.youtube.com/watch?v=bAyrObl7TYE](https://www.youtube.com/watch?v=bAyrObl7TYE) — What is Big Data (IBM Technology)
+
+**Khái niệm Data Warehouse & OLAP:**
+
+- [https://www.youtube.com/watch?v=iw-5kFzIdgY](https://www.youtube.com/watch?v=iw-5kFzIdgY) — What is a Data Warehouse? (OLAP vs OLTP explained)
+
+**Khái niệm Data Lake:**
+
+- [https://www.youtube.com/watch?v=-bSkREem8dM](https://www.youtube.com/watch?v=-bSkREem8dM) — Data Lake vs Data Warehouse (so sánh trực quan)
+
+# Phần 5: Bài tập thực hành nhỏ với AI
+
+Thực hiện **cả 3 prompt** dưới đây theo thứ tự. Lưu lại toàn bộ hội thoại để nộp bài.
+
+**Prompt 1 — Phân loại & Áp dụng kiến thức:**
+
+> "Tôi đang học về Big Data. Hãy đưa ra một bài toán về dữ liệu của hãng hàng không Bamboo Airways, gồm 4 loại dữ liệu: (1) dữ liệu đặt vé (tên khách, số chuyến, giá vé), (2) nhật ký bảo trì máy bay (file text hàng nghìn dòng), (3) dữ liệu cảm biến động cơ thời gian thực (1000 điểm đo/giây), (4) bình luận hành khách trên Facebook. Yêu cầu tôi phân loại từng loại dữ liệu vào RDBMS, Data Warehouse, hoặc Data Lake và giải thích lý do. Nhận xét sau khi tôi trả lời."
+
+**Prompt 2 — Thiết kế kiến trúc:**
+
+> "Tôi đang học thiết kế kiến trúc dữ liệu. Một chuỗi siêu thị 500 cửa hàng tại Việt Nam muốn vừa quản lý giao dịch bán hàng hằng ngày (hàng triệu hóa đơn), vừa phân tích xu hướng hành vi mua sắm của 10 triệu khách hàng thành viên trong 5 năm qua. Hãy yêu cầu tôi đề xuất kiến trúc hệ thống lưu trữ phù hợp gồm RDBMS và Data Warehouse, giải thích lý do chọn từng thành phần. Đặt câu hỏi mở rồi chờ tôi trả lời."
+
+**Prompt 3 — Phản biện & Giới hạn:**
+
+> "Tôi vừa học xong về Big Data, 3Vs, Data Warehouse và Data Lake. Đóng vai một chuyên gia phản biện khắt khe, hãy thách thức hiểu biết của tôi bằng cách hỏi: 'Trong trường hợp nào thì xây dựng Data Lake là quyết định SAI LẦM tốn kém?' Đặt câu hỏi, chờ tôi trả lời, sau đó chỉ ra những điểm tôi có thể đã bỏ sót."
+
+# Phần 6: Bộ câu hỏi tự kiểm tra
+
+Đóng toàn bộ tài liệu, tự trả lời rồi mới đối chiếu:
+
+1. Định nghĩa Big Data là gì? Giải thích 3 đặc trưng Volume, Velocity, Variety bằng ví dụ của Shopee Việt Nam. *(R/U)*
+
+2. Sự khác biệt cốt lõi giữa OLTP và OLAP là gì? Câu truy vấn nào sau đây thuộc OLTP, câu nào thuộc OLAP? (a) "Trừ 5 đơn vị hàng A khỏi kho sau khi bán", (b) "Tính doanh thu theo tháng của từng chi nhánh trong năm 2023". *(R/U)*
+
+3. Một công ty logistics có dữ liệu GPS xe tải cập nhật mỗi 5 giây, hóa đơn giao hàng dạng PDF scan, và bảng theo dõi đơn hàng trong Excel. Họ nên lưu từng loại dữ liệu này vào kiến trúc nào (RDBMS / Data Warehouse / Data Lake)? Giải thích lý do. *(Ap)*
+
+4. Một startup thương mại điện tử đang chạy tốt với MySQL và muốn chuyển toàn bộ sang Data Lake vì "nghe nói Big Data rất mạnh". Bạn sẽ khuyên họ như thế nào? *(Ap)*
+
+5. Data Lake bị gọi là "Data Swamp" trong nhiều trường hợp thực tế. Đây là giới hạn của công nghệ hay giới hạn của quản trị? Lập luận và đưa ra 1 điều kiện tiên quyết để Data Lake hoạt động hiệu quả. *(An/Ev)*
+
+# Phần 7: Yêu cầu ghi chép và nộp bài
+
+- Viết câu trả lời cho Phần 6 (tối thiểu 2–3 câu mỗi câu hỏi) vào file ghi chú hoặc vở.
+- Lưu lại toàn bộ 3 đoạn hội thoại AI ở Phần 5 (chụp màn hình hoặc export PDF).
+- Nộp lên hệ thống học tập trước giờ lên lớp Buổi 1.

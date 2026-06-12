@@ -1,0 +1,191 @@
+---
+title: "Buổi 02 — Xu hướng hiện đại của Big Data (Sinh viên)"
+subtitle: "Big Data"
+author: "Sinh viên"
+date: today
+lang: vi
+format:
+  html:
+    toc: true
+    number-sections: true
+    colorlinks: true
+  pdf:
+    documentclass: article
+    papersize: a4
+    toc: true
+    number-sections: true
+    colorlinks: true
+---
+
+# Phần 1: Thông tin chung
+
+**Mục tiêu học tập:**
+
+1. (CLO2) Phân biệt được sự khác biệt giữa On-premise và Public Cloud, giải thích được khi nào doanh nghiệp nên chọn mô hình nào.
+2. (CLO3) Giải thích được khái niệm Edge Computing và Edge-to-AI, mô tả được luồng dữ liệu từ thiết bị đầu cuối lên Cloud.
+3. (CLO3) Giải thích được kiến trúc Data Lakehouse, lý giải tại sao nó khắc phục được điểm yếu của Data Lake truyền thống.
+
+**Thời gian tự học ước tính:** ~3.5 giờ
+
+**Hình thức kiểm tra trên lớp:** So sánh trade-off công nghệ và phản biện kiến trúc. Giảng viên sẽ yêu cầu sinh viên lập luận lựa chọn kiến trúc cho tình huống cụ thể.
+
+# Phần 2: Cấu trúc tri thức cốt lõi
+
+```text
+Xu hướng hiện đại của Big Data
+├── Kiến thức nền tảng (học trước)                        ⭐⭐
+│   ├── Cloud Computing: IaaS / PaaS / SaaS               ⭐⭐
+│   └── ACID Transactions trong Database                  ⭐⭐
+├── Public Cloud cho Big Data                             ⭐⭐⭐
+│   ├── On-premise vs Public Cloud: chi phí & linh hoạt   ⭐⭐⭐
+│   ├── Hybrid Cloud — mô hình kết hợp                    ⭐⭐
+│   └── Tại sao Big Data trên Cloud thống trị             ⭐⭐⭐
+├── Edge Computing & Edge-to-AI                           ⭐⭐⭐
+│   ├── Định nghĩa Edge Computing                         ⭐⭐⭐
+│   ├── Edge vs Cloud: phân chia xử lý thông minh        ⭐⭐⭐
+│   └── Ví dụ IoT, xe tự lái, camera thông minh          ⭐⭐
+└── Data Lakehouse — Kiến trúc trung tâm của xu hướng    ⭐⭐⭐
+    ├── Vấn đề của Data Lake truyền thống (Data Swamp)   ⭐⭐⭐
+    ├── Lakehouse = Data Lake + ACID + Schema quản lý    ⭐⭐⭐
+    └── Delta Lake là triển khai phổ biến nhất            ⭐⭐
+```
+
+⭐⭐⭐ Chắc chắn kiểm tra · ⭐⭐ Có thể xuất hiện · ⭐ Tham khảo thêm
+
+# Phần 3: Hướng dẫn tự học chi tiết
+
+Hãy đi tuần tự qua từng bước. Mỗi bước có prompt cụ thể để bạn hỏi AI (ChatGPT / Gemini / Claude).
+
+---
+
+**KIẾN THỨC NỀN TẢNG (Học trước — ~30 phút)** ⭐⭐
+
+Trước khi học 3 chủ đề chính, hãy ôn lại 2 khái niệm nền tảng này:
+
+- Prompt nền A: *"Giải thích ngắn gọn 3 mô hình Cloud Computing (IaaS, PaaS, SaaS) bằng ví dụ về việc kinh doanh quán cà phê: IaaS = thuê mặt bằng trống, PaaS = thuê mặt bằng kèm bếp, SaaS = mua franchise toàn bộ."*
+- Prompt nền B: *"Thuộc tính ACID trong database là gì? Giải thích 'Atomicity' bằng ví dụ chuyển tiền ngân hàng: nếu mất điện giữa chừng khi đang chuyển 10 triệu VND, điều gì xảy ra nếu không có Atomicity?"*
+
+---
+
+**CHỦ ĐỀ 1: Public Cloud cho Big Data** ⭐⭐⭐
+
+1. **Bước 1 — Hình dung ban đầu (Định nghĩa & Ẩn dụ)**
+
+   - Xem video: *What is Cloud Computing* (link ở Phần 4).
+   - Prompt 1: *"Hãy giải thích sự khác biệt giữa On-premise (tự mua máy chủ) và Public Cloud (thuê dịch vụ như AWS, GCP) bằng ẩn dụ về việc một nhà hàng tự mua máy phát điện riêng versus dùng điện lưới công cộng. Một sinh viên kinh tế phải hiểu ngay được."*
+
+2. **Bước 2 — Đào sâu bản chất & Khởi nguồn**
+
+   - Prompt 2: *"Tại sao hầu hết doanh nghiệp công nghệ hiện nay chuyển hệ thống Big Data lên Public Cloud thay vì tự vận hành On-premise như 10 năm trước? Hãy phân tích từ góc độ chi phí vận hành (CapEx vs OpEx) và khả năng co giãn linh hoạt (elasticity)."*
+
+3. **Bước 3 — Ứng dụng & Thực tế (bối cảnh Việt Nam)**
+
+   - Prompt 3: *"Cho tôi 2 ví dụ về cách doanh nghiệp Việt Nam (VD: VNG Cloud, VNPAY, hoặc FPT) đang dùng Public Cloud để xử lý dữ liệu lớn. Nếu họ không có Cloud, bộ phận công nghệ sẽ gặp khó khăn cụ thể nào?"*
+
+4. **Bước 4 — Giới hạn & Điểm mù** ← **BẮT BUỘC — KHÔNG BỎ QUA**
+
+   - Prompt 4: *"Điểm yếu và rủi ro lớn nhất của việc đưa toàn bộ dữ liệu Big Data lên Public Cloud là gì? Hãy đưa ra 1 tình huống cụ thể (VD: dữ liệu y tế bệnh viện, dữ liệu quốc phòng) mà một tổ chức tuyệt đối KHÔNG NÊN dùng Public Cloud và giải thích lý do kỹ thuật & pháp lý."*
+
+5. **Bước 5 — Thực hành & Tự kiểm tra (AI làm giám khảo)**
+
+   - Prompt 5: *"Đóng vai CTO của một startup fintech Việt Nam vừa được Series A 5 triệu USD, hãy mô tả tình huống: cần xây hệ thống xử lý 1 triệu giao dịch/ngày và dự kiến tăng 10 lần trong 2 năm. ĐỐ TÔI biết họ nên chọn On-premise hay Cloud, và mô hình IaaS/PaaS/SaaS nào phù hợp. Chờ tôi trả lời rồi phân tích chi tiết."*
+
+---
+
+**CHỦ ĐỀ 2: Edge Computing & Edge-to-AI** ⭐⭐⭐
+
+1. **Bước 1 — Hình dung ban đầu (Định nghĩa & Ẩn dụ)**
+
+   - Xem video: *What is Edge Computing* (link ở Phần 4).
+   - Prompt 1: *"Giải thích Edge Computing bằng ẩn dụ về hệ thống phòng cháy chữa cháy: cảm biến khói xử lý tại chỗ để kích hoạt báo động ngay (Edge), trong khi báo cáo tổng hợp sự cố gửi về trung tâm (Cloud). Tại sao không thể gửi tất cả về Cloud trước khi quyết định?"*
+
+2. **Bước 2 — Đào sâu bản chất & Khởi nguồn**
+
+   - Prompt 2: *"Tại sao sự bùng nổ của IoT (Internet of Things) và AI lại thúc đẩy nhu cầu Edge Computing? Nếu một nhà máy có 10.000 cảm biến gửi dữ liệu liên tục lên Cloud để phân tích, vấn đề gì sẽ xảy ra với băng thông và độ trễ?"*
+
+3. **Bước 3 — Ứng dụng & Thực tế (bối cảnh Việt Nam)**
+
+   - Prompt 3: *"Cho tôi 2 ví dụ thực tế về Edge Computing tại Việt Nam: (1) ứng dụng trong giao thông thông minh (camera AI nhận dạng biển số xe), (2) ứng dụng trong nông nghiệp thông minh (cảm biến đất). Dữ liệu nào xử lý tại Edge, dữ liệu nào gửi về Cloud và tại sao phân chia như vậy?"*
+
+4. **Bước 4 — Giới hạn & Điểm mù** ← **BẮT BUỘC — KHÔNG BỎ QUA**
+
+   - Prompt 4: *"Điểm yếu chí mạng của Edge Computing là gì? Hãy đưa ra 1 tình huống cụ thể trong đó việc xử lý dữ liệu hoàn toàn ở Edge (không gửi gì lên Cloud) sẽ gây ra vấn đề nghiêm trọng về bảo mật, cập nhật mô hình AI, hoặc quản lý tập trung — và giải thích tại sao đây là điểm yếu khó khắc phục."*
+
+5. **Bước 5 — Thực hành & Tự kiểm tra (AI làm giám khảo)**
+
+   - Prompt 5: *"Đóng vai kỹ sư tư vấn của một hãng logistics Việt Nam có 2.000 xe tải với GPS và cảm biến nhiệt độ (cho hàng lạnh). ĐỐ TÔI thiết kế kiến trúc Edge-to-Cloud: dữ liệu nào xử lý trên xe (Edge), dữ liệu nào gửi về trung tâm (Cloud), tần suất gửi bao nhiêu là hợp lý. Chờ tôi trả lời rồi nhận xét."*
+
+---
+
+**CHỦ ĐỀ 3: Data Lakehouse** ⭐⭐⭐
+
+1. **Bước 1 — Hình dung ban đầu (Định nghĩa & Ẩn dụ)**
+
+   - Xem video: *Data Lakehouse Explained* (link ở Phần 4).
+   - Prompt 1: *"Hãy giải thích Data Lakehouse là gì bằng ẩn dụ: Data Lake như một kho chứa đồ lộn xộn (rẻ, chứa được mọi thứ nhưng khó tìm), Data Warehouse như tủ hồ sơ ngăn nắp (dễ tìm nhưng đắt và chỉ chứa được tài liệu đã chuẩn hóa). Data Lakehouse giải quyết vấn đề này bằng cách nào?"*
+
+2. **Bước 2 — Đào sâu bản chất & Khởi nguồn**
+
+   - Prompt 2: *"Vì sao Data Lake truyền thống hay bị biến thành 'Data Swamp' (đầm lầy dữ liệu) sau vài năm vận hành? Thuộc tính ACID mà Lakehouse bổ sung vào giải quyết vấn đề gì cụ thể — đặc biệt khi nhiều người cùng ghi dữ liệu vào cùng lúc?"*
+
+3. **Bước 3 — Ứng dụng & Thực tế (bối cảnh Việt Nam)**
+
+   - Prompt 3: *"Cho tôi 1 ví dụ thực tế về cách một công ty công nghệ (như Grab, Sea Group, hoặc Momo) có thể hưởng lợi từ Data Lakehouse so với việc duy trì riêng biệt cả Data Lake lẫn Data Warehouse. Chi phí và sự phức tạp sẽ giảm như thế nào?"*
+
+4. **Bước 4 — Giới hạn & Điểm mù** ← **BẮT BUỘC — KHÔNG BỎ QUA**
+
+   - Prompt 4: *"Data Lakehouse có vẻ là kiến trúc 'tốt nhất cả hai thế giới', vậy tại sao không phải mọi doanh nghiệp đều nên chuyển sang Lakehouse ngay lập tức? Hãy đưa ra 1 tình huống cụ thể (công ty nhỏ, dữ liệu đơn giản, hoặc không có đội ngũ kỹ thuật mạnh) mà việc xây Data Lakehouse là tốn kém, dư thừa và có thể gây hại."*
+
+5. **Bước 5 — Thực hành & Tự kiểm tra (AI làm giám khảo)**
+
+   - Prompt 5: *"Đóng vai một nhà tư vấn kiến trúc dữ liệu, hãy mô tả tình huống: một ngân hàng Việt Nam đang có sẵn hệ thống Data Warehouse Oracle đã chạy 10 năm, nay muốn tích hợp thêm dữ liệu mạng xã hội và giao dịch thời gian thực. ĐỐ TÔI lập luận: họ nên giữ nguyên Data Warehouse, thêm Data Lake riêng, hay chuyển hoàn toàn sang Data Lakehouse? Chờ tôi trả lời rồi phân tích trade-off."*
+
+# Phần 4: Tài nguyên học tập chi tiết
+
+**Khái niệm Public Cloud & Cloud Computing:**
+
+- [https://www.youtube.com/watch?v=KaCyfQ7luVY](https://www.youtube.com/watch?v=KaCyfQ7luVY) — What is Cloud Computing? (IaaS, PaaS, SaaS explained)
+
+**Khái niệm Edge Computing & Edge-to-AI:**
+
+- [https://www.youtube.com/watch?v=3hScMLH7B4o](https://www.youtube.com/watch?v=3hScMLH7B4o) — What is Edge Computing? (explained clearly)
+
+**Khái niệm Data Lakehouse:**
+
+- [https://www.youtube.com/watch?v=Enu-EH7RHHM](https://www.youtube.com/watch?v=Enu-EH7RHHM) — Data Lakehouse Explained (kiến trúc và so sánh)
+
+# Phần 5: Bài tập thực hành nhỏ với AI
+
+Thực hiện **cả 3 prompt** dưới đây theo thứ tự. Lưu lại toàn bộ hội thoại để nộp bài.
+
+**Prompt 1 — Phân loại & Áp dụng kiến thức:**
+
+> "Tôi đang học về các xu hướng Big Data hiện đại. Hãy cho tôi tình huống sau: Một hãng taxi công nghệ tại Việt Nam có 50.000 xe, mỗi xe có GPS + cảm biến nhiên liệu + camera. Yêu cầu tôi phân loại: dữ liệu nào xử lý tại Edge (trên xe), dữ liệu nào gửi về Cloud, và tổng hợp dữ liệu lịch sử cần lưu ở Data Lakehouse hay Data Warehouse? Nhận xét sau khi tôi phân tích."
+
+**Prompt 2 — Thiết kế kiến trúc:**
+
+> "Tôi đang học thiết kế kiến trúc dữ liệu hiện đại. Một bệnh viện lớn tại Hà Nội muốn xây hệ thống phân tích dữ liệu bệnh nhân toàn diện: hồ sơ bệnh án điện tử, hình ảnh X-quang/MRI, dữ liệu máy đo thông số bệnh nhân thời gian thực, và kết quả xét nghiệm. Hãy yêu cầu tôi đề xuất kiến trúc tổng thể (Edge / Cloud / Lakehouse) cho hệ thống này. Đặt câu hỏi rồi chờ tôi trả lời và phân tích."
+
+**Prompt 3 — Phản biện & Giới hạn:**
+
+> "Tôi vừa học xong về Public Cloud, Edge Computing và Data Lakehouse. Đóng vai một chuyên gia phản biện, hãy thách thức tôi bằng câu hỏi: 'Nếu Data Lakehouse tốt như vậy, tại sao nhiều công ty Việt Nam vẫn đang dùng Data Warehouse truyền thống hoặc chỉ có MySQL?' Đặt câu hỏi, chờ tôi lập luận, sau đó chỉ ra những góc nhìn tôi có thể bỏ sót."
+
+# Phần 6: Bộ câu hỏi tự kiểm tra
+
+Đóng toàn bộ tài liệu, tự trả lời rồi mới đối chiếu:
+
+1. Giải thích sự khác biệt giữa IaaS, PaaS và SaaS bằng ví dụ cụ thể. Khi một công ty phân tích Big Data thuê Spark trên Databricks Cloud, họ đang dùng mô hình nào? *(R/U)*
+
+2. Edge Computing là gì? Tại sao một camera AI nhận diện khuôn mặt tại sân bay cần xử lý ngay tại thiết bị (Edge) thay vì gửi video thô về Cloud để phân tích? *(R/U)*
+
+3. Một nhà máy sản xuất có 500 máy với cảm biến rung động cập nhật mỗi giây. Nếu tất cả dữ liệu đều gửi thẳng lên Cloud để phân tích, vấn đề cụ thể nào sẽ xảy ra với băng thông, chi phí và độ trễ? Đề xuất giải pháp Edge. *(Ap)*
+
+4. Một công ty khởi nghiệp thương mại điện tử đang có Data Lake lưu log hành vi người dùng (3TB/ngày), nhưng đội ngân hàng dữ liệu phàn nàn không thể truy vấn ổn định vì dữ liệu liên tục bị ghi đè. Giải thích vấn đề kỹ thuật là gì và tại sao chuyển sang Data Lakehouse (với tính năng ACID) có thể giải quyết được. *(Ap)*
+
+5. Data Lakehouse được mô tả như "tốt nhất cả hai thế giới" — nhưng một startup nhỏ 5 người có dữ liệu chỉ 50GB có nên xây Data Lakehouse không? So sánh trade-off giữa: tiếp tục dùng PostgreSQL, hoặc đầu tư xây Lakehouse ngay từ đầu. Lập luận có căn cứ. *(An/Ev)*
+
+# Phần 7: Yêu cầu ghi chép và nộp bài
+
+- Viết câu trả lời cho Phần 6 (tối thiểu 2–3 câu mỗi câu hỏi) vào file ghi chú hoặc vở.
+- Lưu lại toàn bộ 3 đoạn hội thoại AI ở Phần 5 (chụp màn hình hoặc export PDF).
+- Nộp lên hệ thống học tập trước giờ lên lớp Buổi 2.

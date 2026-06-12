@@ -1,0 +1,216 @@
+---
+title: "Quy trình xử lý & Hệ sinh thái Big Data"
+subtitle: "Buổi 03 — Big Data"
+author: "Giảng viên"
+lang: vi
+format:
+  revealjs:
+    theme: moon
+    slide-number: true
+    transition: fade
+    footer: "Big Data · Buổi 03"
+    smaller: true
+    scrollable: false
+  pdf:
+    documentclass: beamer
+    classoption: aspectratio=169
+    theme: Madrid
+    colortheme: seahorse
+    fontsize: 10pt
+    toc: false
+    slide-level: 2
+  docx:
+    toc: false
+---
+
+## Mục tiêu bài học
+
+Sau buổi học này, sinh viên có thể:
+
+1. **Phân biệt** được sự khác nhau giữa Batch Processing và Stream Processing về mặt độ trễ và bối cảnh ứng dụng thực tế.
+2. **Nhận diện** được vai trò của HDFS, YARN, MapReduce trong Apache Hadoop và ưu thế của Apache Spark.
+3. **Mô tả** được 4 giai đoạn chính trong một Big Data Pipeline tiêu chuẩn.
+4. **Vận hành** cơ bản các lệnh Docker Compose để khởi động và kiểm tra môi trường Big Data ảo hóa.
+
+> **Hình thức kiểm tra buổi này:** Trắc nghiệm nhanh (Quiz) nhận diện lý thuyết + Thực hành demo khởi động môi trường Docker.
+
+---
+
+## Bản đồ kiến thức
+
+```text
+Quy trình xử lý & Hệ sinh thái Big Data
+├── Phương pháp xử lý dữ liệu lớn                          ⭐⭐⭐
+│   ├── Batch Processing (Xử lý theo lô)                  ⭐⭐⭐
+│   └── Stream Processing (Xử lý dòng/thời gian thực)      ⭐⭐⭐
+├── Hạ tầng lưu trữ & Xử lý: On-Premises vs. Cloud        ⭐⭐
+│   ├── So sánh On-premises & Public Cloud                ⭐⭐
+│   └── Các mô hình dịch vụ (IaaS, PaaS, SaaS)            ⭐
+├── Tổng quan Hệ sinh thái Hadoop & Spark                  ⭐⭐⭐
+│   ├── Apache Hadoop (HDFS, YARN, MapReduce)              ⭐⭐⭐
+│   └── Apache Spark (In-memory Computing)                ⭐⭐⭐
+└── Đường ống dữ liệu (Big Data Pipeline)                  ⭐⭐⭐
+    ├── Thu thập (Ingestion) & Lưu trữ (Storage)          ⭐⭐⭐
+    └── Xử lý (Processing) & Phân tích (Analysis)         ⭐⭐⭐
+```
+
+⭐⭐⭐ Chắc chắn kiểm tra · ⭐⭐ Có thể xuất hiện · ⭐ Tham khảo thêm
+
+---
+
+## Xử lý dữ liệu lớn: Batch Processing (Xử lý theo lô)
+
+**Định nghĩa:** Là phương pháp thu thập dữ liệu qua một khoảng thời gian, sau đó nạp toàn bộ vào hệ thống để xử lý cùng một lúc (theo lô/batch) tại các thời điểm được lập lịch từ trước (ví dụ: cuối ngày, cuối tuần).
+
+**Đặc điểm:**
+
+- **Độ trễ (Latency):** Cao (vài giờ đến vài ngày).
+- **Thông lượng (Throughput):** Cực kỳ lớn, tối ưu hóa cho khối lượng dữ liệu khổng lồ.
+- *Analogy:* Giống như việc bạn tích lũy thư từ cả tuần rồi mang ra bưu điện gửi đi một thể để tiết kiệm công sức đi lại.
+- *Ví dụ thực tế:* Thế Giới Di Động tổng hợp hóa đơn từ hơn 3000 cửa hàng cuối ngày để chạy báo cáo doanh thu và cập nhật kho tổng vào lúc 1 giờ sáng hàng ngày.
+
+---
+
+## Xử lý dữ liệu lớn: Stream Processing (Xử lý dòng)
+
+**Định nghĩa:** Là phương pháp xử lý dữ liệu liên tục ngay khi nó vừa được sinh ra ở nguồn phát (dữ liệu chảy qua hệ thống dưới dạng dòng - stream).
+
+**Đặc điểm:**
+
+- **Độ trễ (Latency):** Cực thấp (mili-giây đến giây), gần như thời gian thực (real-time).
+- **Khối lượng:** Xử lý từng bản ghi hoặc từng cụm nhỏ (micro-batch) liên tục.
+- *Analogy:* Giống như nước chảy từ vòi nước sinh hoạt, dùng đến đâu xử lý đến đó ngay lập tức.
+- *Ví dụ thực tế:* Ứng dụng gọi xe Grab cập nhật tọa độ GPS của tài xế liên tục mỗi giây để tính toán quãng đường thực tế và tự động điều chỉnh lộ trình trên bản đồ của khách hàng.
+
+---
+
+## So sánh: Batch vs. Stream Processing
+
+| Tiêu chí | Batch Processing | Stream Processing |
+| :--- | :--- | :--- |
+| **Độ trễ** | Phút, giờ, ngày (Chậm) | Mili-giây, giây (Thời gian thực) |
+| **Kích thước dữ liệu** | Lớn, cố định (Bound) | Liên tục, không giới hạn (Unbound) |
+| **Độ phức tạp hệ thống**| Thấp, dễ quản lý và sửa sai | Cao, khó xử lý lỗi khi mất gói tin |
+| **Ứng dụng điển hình** | Báo cáo tài chính, lương, đối soát | Phát hiện gian lận, định vị xe, IoT |
+
+> ⚠️ Sai lầm phổ biến: Cho rằng Stream tốt hơn Batch. Thực tế, Stream đòi hỏi chi phí phần cứng và đường truyền cực lớn. Doanh nghiệp chỉ dùng Stream khi độ trễ thấp là yếu tố quyết định doanh thu (như đặt xe, thanh toán).
+
+---
+
+## Hạ tầng Big Data: On-Premises vs. Public Cloud
+
+**On-Premises (Hạ tầng tự dựng):** Doanh nghiệp tự mua sắm máy chủ vật lý, xây dựng phòng Lab và tự cài đặt phần mềm.
+
+- *Ưu điểm:* Kiểm soát hoàn toàn dữ liệu, tính bảo mật cao đối với ngân hàng, cơ quan nhà nước.
+- *Nhược điểm:* Chi phí đầu tư ban đầu cực lớn; khó mở rộng nhanh khi dữ liệu tăng đột ngột.
+
+**Public Cloud (Điện toán đám mây công cộng):** Thuê tài nguyên lưu trữ và tính toán của bên thứ ba (AWS, Google Cloud, Microsoft Azure).
+
+- *Ưu điểm:* Mở rộng linh hoạt (Elasticity), trả tiền theo mức sử dụng thực tế (Pay-as-you-go).
+- *Nhược điểm:* Phụ thuộc đường truyền Internet và nhà cung cấp; rủi ro pháp lý về lưu trữ dữ liệu ngoài nước.
+
+---
+
+## Các mô hình dịch vụ Cloud trong Big Data
+
+**IaaS (Hạ tầng như một dịch vụ):** Thuê máy chủ ảo thô (ví dụ: Amazon EC2). Doanh nghiệp tự cài đặt Hadoop/Spark.
+
+**PaaS (Nền tảng như một dịch vụ):** Thuê cụm Spark/Hadoop đã được cài đặt sẵn cấu hình (ví dụ: AWS EMR, Google Cloud Dataproc). Doanh nghiệp chỉ cần nộp code chạy.
+
+**SaaS (Phần mềm như một dịch vụ):** Thuê phần mềm phân tích hoàn chỉnh, không cần biết bên dưới chạy công nghệ gì (ví dụ: Google BigQuery, Snowflake). Chỉ cần viết SQL để truy vấn.
+
+```mermaid
+graph TD
+    A["Mô hình Cloud"] --> B["IaaS: Tự quản trị cao nhất"]
+    A --> C["PaaS: Thuê nền tảng cấu hình sẵn"]
+    A --> D["SaaS: Chỉ sử dụng, không cần cài đặt"]
+```
+
+---
+
+## Hệ sinh thái Hadoop: Trụ cột của Big Data
+
+**Apache Hadoop:** Là nền tảng mã nguồn mở cho phép lưu trữ và xử lý phân tán dữ liệu lớn trên các cụm máy tính bình thường ghép lại (commodity hardware).
+
+**3 thành phần cốt lõi:**
+
+1. **HDFS (Hadoop Distributed File System):** Hệ thống tệp phân tán chịu trách nhiệm cắt nhỏ tệp dữ liệu lớn và lưu trữ rải rác trên nhiều máy khác nhau trong cụm.
+2. **YARN (Yet Another Resource Negotiator):** Bộ quản lý tài nguyên, chịu trách nhiệm phân chia RAM và CPU của cụm máy chủ cho các ứng dụng chạy.
+3. **MapReduce:** Mô hình lập trình và tính toán phân tán gồm 2 bước chính: Chia nhỏ việc ra xử lý song song (Map) rồi tổng hợp kết quả lại (Reduce).
+
+---
+
+## Sự tiến hóa từ Hadoop MapReduce sang Apache Spark
+
+**Hạn chế của MapReduce:**
+
+- Đọc và ghi dữ liệu xuống đĩa cứng (Disk-based) sau mỗi bước tính toán trung gian.
+- Tốc độ rất chậm khi thực hiện các thuật toán lặp đi lặp lại (Machine Learning).
+
+**Apache Spark:**
+
+- Ra đời để khắc phục điểm yếu của MapReduce bằng cơ chế **In-memory computing** (giữ toàn bộ dữ liệu trung gian trên RAM để tính toán trực tiếp).
+- Tốc độ nhanh hơn MapReduce gấp 10 đến 100 lần.
+- Cung cấp giao diện lập trình dễ dùng hơn bằng nhiều ngôn ngữ (Python, SQL, Java, Scala).
+
+---
+
+## Khái niệm Big Data Pipeline (Đường ống dữ liệu lớn)
+
+**Định nghĩa:** Là một chuỗi các bước tự động nhằm luân chuyển dữ liệu từ nguồn phát ban đầu tới nơi phân tích cuối cùng.
+
+```mermaid
+graph LR
+    A["Ingestion (Kafka)"] --> B["Storage (HDFS/S3)"]
+    B --> C["Processing (Spark)"]
+    C --> D["Analysis (PowerBI/SQL)"]
+```
+
+**Các giai đoạn cốt lõi:**
+
+1. **Ingestion (Thu thập):** Lấy dữ liệu từ app, web, cảm biến đưa vào hệ thống (ví dụ: Apache Kafka).
+2. **Storage (Lưu trữ):** Cất giữ dữ liệu thô an toàn với chi phí rẻ (ví dụ: HDFS, Amazon S3).
+3. **Processing (Xử lý):** Làm sạch, chuyển đổi cấu trúc và tính toán dữ liệu lớn (ví dụ: Apache Spark).
+4. **Analysis (Phân tích):** Hiển thị biểu đồ báo cáo phục vụ quyết định kinh doanh.
+
+---
+
+## Môi trường thực hành ảo hóa: Tại sao lại chọn Docker?
+
+> Trước đây, sinh viên thường cài máy ảo cồng kềnh (VirtualBox) gây nặng máy và dễ lỗi cấu hình. Môn học này chuyển sang sử dụng **Docker Container**.
+
+**Lợi ích của Docker:**
+
+- **Nhẹ (Lightweight):** Chia sẻ chung nhân hệ điều hành của máy chủ, khởi động chỉ mất vài giây thay vì vài phút như máy ảo.
+- **Nhất quán:** "Chạy được trên máy tôi thì cũng chạy được trên máy bạn và máy chủ AWS."
+- **Quản lý bằng code:** Cấu hình toàn bộ hệ thống Hadoop/Spark phức tạp chỉ trong một file text `docker-compose.yml` ngắn gọn.
+
+---
+
+## Tóm tắt bài học
+
+| Khái niệm | Định nghĩa ngắn | Ví dụ / Công cụ điển hình |
+| :--- | :--- | :--- |
+| **Batch Processing** | Gom dữ liệu thành lô lớn rồi xử lý định kỳ. | Báo cáo doanh thu cuối ngày. |
+| **Stream Processing**| Xử lý dữ liệu liên tục theo thời gian thực. | Phát hiện gian lận thẻ MoMo. |
+| **Hadoop HDFS** | Hệ thống lưu trữ tệp phân tán trên cụm máy. | Lưu trữ log thô của sàn Shopee. |
+| **Apache Spark** | Nền tảng tính toán trên RAM tốc độ cao. | Chạy thuật toán đề xuất sản phẩm. |
+| **Big Data Pipeline**| Chuỗi tự động thu thập, lưu trữ, xử lý. | Luồng dữ liệu từ GPS taxi -> Dashboard. |
+
+---
+
+## Câu hỏi ôn tập trên lớp
+
+1. **[Remember]** Phân biệt cơ chế xử lý dữ liệu của MapReduce và Apache Spark. Tại sao Spark lại có tốc độ vượt trội?
+2. **[Understand]** Hãy giải thích tại sao một hệ thống IoT (như hệ thống đo lượng điện tiêu thụ tự động của EVN cập nhật 10 phút một lần) lại cần lớp đệm Ingestion trước khi ghi vào database lưu trữ.
+3. **[Apply]** Giả sử bạn là giám đốc công nghệ của một ngân hàng số mới ra mắt tại Việt Nam. Bạn được yêu cầu đề xuất hạ tầng cho bài toán đối soát số dư khách hàng vào cuối ngày. Bạn chọn giải pháp tự xây dựng cụm máy chủ vật lý (On-Premises) hay thuê dịch vụ trên Cloud? Tại sao?
+
+---
+
+## Bài tập về nhà
+
+**File bài tập:** `SinhVien/Exercises/exercise-session-03.md`
+
+**Hình thức kiểm tra trên lớp buổi tới (Buổi 04):** Vấn đáp nhanh về cơ chế chịu lỗi của HDFS + Demo chạy các lệnh HDFS CLI cơ bản trên Terminal.
+
+> **Yêu cầu:** Hoàn thành toàn bộ câu hỏi và cài đặt Docker thành công trước khi lên lớp Buổi 04.

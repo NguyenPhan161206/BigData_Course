@@ -1,0 +1,184 @@
+---
+title: "Buổi 05 — Quản lý tài nguyên YARN & Tính toán MapReduce (Sinh viên)"
+subtitle: "Big Data"
+author: "Sinh viên"
+date: today
+lang: vi
+format:
+  html:
+    toc: true
+    number-sections: true
+    colorlinks: true
+  pdf:
+    documentclass: article
+    papersize: a4
+    toc: true
+    number-sections: true
+    colorlinks: true
+---
+
+# Phần 1: Thông tin chung
+
+**Mục tiêu học tập:**
+
+1. (CLO1) Nêu được vai trò và mối quan hệ giữa các thành phần trong kiến trúc YARN: ResourceManager, NodeManager, ApplicationMaster và Container.
+2. (CLO3) Giải thích chi tiết cơ chế hoạt động của mô hình tính toán MapReduce qua 3 giai đoạn: Map (Ánh xạ), Shuffle & Sort (Xáo trộn và Sắp xếp), và Reduce (Rút gọn).
+3. (CLO3) Phân tích được cách YARN cấp phát tài nguyên động và quản lý vòng đời của một job tính toán phân tán.
+4. (CLO3) Đọc và giải thích được ý nghĩa của các dòng log thực thi (logs execution) khi chạy một job MapReduce trên YARN để xác định lỗi hoặc hiệu năng.
+5. (CLO3) Vận dụng được tư duy lập trình hàm (functional programming: map, filter) để thiết kế thuật toán xử lý dữ liệu dạng key-value thô.
+
+**Thời gian tự học ước tính:** ~4 giờ (đã cộng thêm thời gian ôn tập kiến thức nền về Tư duy lập trình hàm).
+
+**Hình thức kiểm tra trên lớp:** Vẽ sơ đồ dòng chạy (Data & Process Flow) của một job MapReduce trên cụm YARN trực tiếp trên bảng/whiteboard + Giải thích các dòng log thực thi do giảng viên cung cấp.
+
+# Phần 2: Cấu trúc tri thức cốt lõi
+
+```text
+Quản lý tài nguyên YARN & Tính toán MapReduce
+├── Kiến thức phụ trợ: Tư duy lập trình hàm (Functional Programming) cơ bản  ⭐
+├── Kiến trúc quản lý tài nguyên YARN  ⭐⭐⭐
+│   ├── ResourceManager (Bộ điều phối tài nguyên toàn cụm)  ⭐⭐⭐
+│   ├── NodeManager (Quản lý tài nguyên trên từng máy trạm)  ⭐⭐⭐
+│   ├── ApplicationMaster (Đại diện quản lý riêng cho từng ứng dụng)  ⭐⭐⭐
+│   └── Container (Đơn vị cấp phát tài nguyên RAM/CPU ảo)  ⭐⭐⭐
+├── Mô hình tính toán MapReduce  ⭐⭐⭐
+│   ├── Giai đoạn Map (Ánh xạ / Tách nhỏ công việc)  ⭐⭐⭐
+│   ├── Giai đoạn Shuffle & Sort (Trộn & Sắp xếp dữ liệu trung gian)  ⭐⭐⭐
+│   └── Giai đoạn Reduce (Rút gọn / Tổng hợp kết quả cuối)  ⭐⭐⭐
+└── Ứng dụng thực tế & Đọc log execution  ⭐⭐
+    ├── Bài toán kinh điển Word Count  ⭐⭐
+    └── Đọc và giải thích log chạy job MapReduce trên YARN  ⭐⭐
+```
+
+⭐⭐⭐ Chắc chắn kiểm tra · ⭐⭐ Có thể xuất hiện · ⭐ Tham khảo thêm
+
+# Phần 3: Hướng dẫn tự học chi tiết
+
+Hãy đi tuần tự qua từng bước tự học. Mỗi chủ đề cốt lõi đều được cung cấp một chuỗi prompt 5 bước để tự học hiệu quả cùng AI.
+
+---
+
+**CHỦ ĐỀ 1: Kiến trúc quản lý tài nguyên YARN** ⭐⭐⭐
+
+1. **Bước 1 — Hình dung ban đầu (Định nghĩa & Ẩn dụ)**
+
+   - Xem video: *Apache Hadoop: YARN Explained* (link ở Phần 4).
+   - Prompt 1: *"Hãy giải thích kiến trúc YARN (ResourceManager, NodeManager, ApplicationMaster, Container) bằng ẩn dụ về một văn phòng môi giới việc làm: ResourceManager là giám đốc văn phòng phân phối dự án, NodeManager là các tổ trưởng giám sát tại từng địa bàn, ApplicationMaster là trưởng nhóm của một dự án cụ thể đến thuê nhân công, và Container là văn phòng làm việc và trang thiết bị được cấp riêng cho dự án đó."*
+
+2. **Bước 2 — Đào sâu bản chất & Khởi nguồn**
+
+   - Prompt 2: *"Tại sao Hadoop 2.x phải phát minh ra YARN để tách biệt phần quản lý tài nguyên ra khỏi phần tính toán (MapReduce), thay vì gộp chung như ở phiên bản Hadoop 1.x (chỉ dùng JobTracker và TaskTracker)? Sự tách biệt này giúp Hadoop chạy được các nền tảng tính toán khác như Spark hay Flink trên cùng một cụm máy chủ như thế nào?"*
+
+3. **Bước 3 — Ứng dụng & Thực tế (bối cảnh Việt Nam)**
+
+   - Prompt 3: *"Hãy cho tôi biết cách một doanh nghiệp thương mại điện tử lớn của Việt Nam (VD: Tiki) chia sẻ tài nguyên cụm máy chủ dùng chung của họ. Làm thế nào YARN giúp đảm bảo đội ngũ Marketing chạy báo cáo phân tích hành vi khách hàng không làm nghẽn hoặc cướp hết CPU/RAM của hệ thống đối soát tài chính của đội Kế toán đang chạy song song?"*
+
+4. **Bước 4 — Giới hạn & Điểm mù** ← **BẮT BUỘC — KHÔNG BỎ QUA**
+
+   - Prompt 4: *"Điểm yếu chí mạng của YARN khi điều phối hàng nghìn ứng dụng nhỏ cùng lúc là gì? Khái niệm 'Resource Resource Allocation Overhead' là gì và tại sao việc sinh ra quá nhiều ApplicationMaster lại có thể làm tê liệt cả cụm máy chủ mặc dù tài nguyên RAM vật lý vẫn còn?"*
+
+5. **Bước 5 — Thực hành & Tự kiểm tra (AI làm giám khảo)**
+
+   - Prompt 5: *"Hãy đóng vai là một kỹ sư hệ thống Big Data. Đưa ra cho tôi một tình huống ngắn khi một job tính toán bị treo ở trạng thái 'ACCEPTED' trên YARN mà không thể chuyển sang 'RUNNING'. ĐỐ TÔI phân tích nguyên nhân tài nguyên nào đang bị nghẽn và giải pháp khắc phục. Chờ tôi trả lời rồi nhận xét."*
+
+---
+
+**CHỦ ĐỀ 2: Mô hình tính toán MapReduce (Map -> Shuffle & Sort -> Reduce)** ⭐⭐⭐
+
+1. **Bước 1 — Hình dung ban đầu (Định nghĩa & Ẩn dụ)**
+
+   - Xem video: *What is MapReduce? Big Data Explained* (link ở Phần 4).
+   - Prompt 1: *"Hãy giải thích mô hình tính toán MapReduce bằng một phép ẩn dụ về việc tổng điều tra dân số ở Việt Nam: Thay vì 1 người đi đếm cả nước, chúng ta chia việc cho 63 tỉnh thành tự đếm (Map), sau đó gom dữ liệu các tỉnh theo nhóm dân tộc (Shuffle & Sort), rồi gửi về cho trung tâm để cộng tổng lại (Reduce). Giải thích dưới góc nhìn kinh tế học."*
+
+2. **Bước 2 — Đào sâu bản chất & Khởi nguồn**
+
+   - Prompt 2: *"Tại sao giai đoạn Shuffle & Sort lại được coi là 'trọng tâm' nhưng cũng là 'điểm nghẽn' lớn nhất về mặt hiệu năng của thuật toán MapReduce? Tại sao việc luân chuyển dữ liệu trung gian qua mạng (network traffic) giữa các node trong giai đoạn này lại tốn nhiều thời gian nhất?"*
+
+3. **Bước 3 — Ứng dụng & Thực tế (bối cảnh Việt Nam)**
+
+   - Prompt 3: *"Hãy mô tả cách thuật toán MapReduce giải quyết bài toán đếm số lượt click vào nút 'Mua hàng' của từng sản phẩm trên trang Shopee Việt Nam từ hàng Terabytes log dữ liệu thô. Hãy chỉ ra định dạng key-value đầu vào và đầu ra của hàm Map và hàm Reduce trong kịch bản này."*
+
+4. **Bước 4 — Giới hạn & Điểm mù** ← **BẮT BUỘC — KHÔNG BỎ QUA**
+
+   - Prompt 4: *"Lập luận phản biện: Tại sao MapReduce hoàn toàn không phù hợp cho các bài toán phân tích đồ thị phức tạp (như mạng lưới quan hệ bạn bè của Facebook) hoặc các thuật toán học máy lặp đi lặp lại nhiều lần (K-Means, Gradient Descent)? Việc bắt buộc phải ghi kết quả trung gian xuống đĩa cứng HDFS sau mỗi vòng Map-Reduce gây ra lãng phí gì?"*
+
+5. **Bước 5 — Thực hành & Tự kiểm tra (AI làm giám khảo)**
+
+   - Prompt 5: *"Đóng vai giảng viên môn Big Data, hãy đưa ra một tập dữ liệu nhỏ gồm danh sách hóa đơn bán hàng thô (Mã KH, Số tiền) và ĐỐ TÔI thiết kế các bước Map và Reduce để tính tổng chi tiêu của mỗi khách hàng. Chờ tôi trả lời rồi nhận xét logic."*
+
+---
+
+**CHỦ ĐỀ 3: Đọc và giải thích log thực thi trên YARN** ⭐⭐⭐
+
+1. **Bước 1 — Hình dung ban đầu (Định nghĩa & Ẩn dụ)**
+
+   - Xem video: *Hadoop Log Analysis* (link ở Phần 4).
+   - Prompt 1: *"Hãy giải thích ý nghĩa của việc đọc file log hệ thống bằng ẩn dụ về chiếc hộp đen của máy bay: Khi một vụ tai nạn hệ thống xảy ra, làm thế nào kỹ sư dựa vào các dòng chữ cảnh báo (WARN, ERROR, FATAL) và mốc thời gian để tái dựng lại hành trình lỗi. Giải thích cho người không có nền tảng kỹ thuật."*
+
+2. **Bước 2 — Đào sâu bản chất & Khởi nguồn**
+
+   - Prompt 2: *"Trong một file log chạy job MapReduce trên YARN, làm thế nào để phân biệt log được sinh ra từ ResourceManager (quản lý chung), ApplicationMaster (quản lý job), hay từ chính các task Map/Reduce chạy trên các DataNode? Tại sao việc gom log tập trung (Log Aggregation) lại quan trọng?"*
+
+3. **Bước 3 — Ứng dụng & Thực tế (bối cảnh Việt Nam)**
+
+   - Prompt 3: *"Hãy cho tôi xem một đoạn log mẫu thực tế khi một job MapReduce bị thất bại do lỗi tràn bộ nhớ (Out of Memory - Java heap space) trên YARN. Hãy chỉ ra các từ khóa quan trọng trong log để tôi nhận diện ra ngay lỗi này."*
+
+4. **Bước 4 — Giới hạn & Điểm mù** ← **BẮT BUỘC — KHÔNG BỎ QUA**
+
+   - Prompt 4: *"Phân tích giới hạn: Tại sao đôi khi log của YARN báo trạng thái job là 'SUCCESS' nhưng dữ liệu đầu ra lại hoàn toàn trống rỗng hoặc bị sai lệch? Điều này cảnh báo lỗi logic gì trong hàm Map/Reduce của lập trình viên và tại sao hệ thống hạ tầng không thể tự phát hiện ra lỗi logic này?"*
+
+5. **Bước 5 — Thực hành & Tự kiểm tra (AI làm giám khảo)**
+
+   - Prompt 5: *"Hãy đóng vai là Kỹ sư hỗ trợ kỹ thuật (L2 Support). Hãy đưa ra cho tôi một đoạn log lỗi MapReduce giả định trên YARN (khoảng 10 dòng) chứa một lỗi cụ thể (như không tìm thấy file đầu vào hoặc lỗi định dạng dữ liệu). ĐỐ TÔI đọc log và chỉ ra nguyên nhân. Chờ tôi trả lời rồi nhận xét."*
+
+# Phần 4: Tài nguyên học tập chi tiết
+
+**Kiến trúc YARN:**
+
+- [https://www.youtube.com/watch?v=GC2nyZ3TpzR](https://www.youtube.com/watch?v=GC2nyZ3TpzR) — Apache Hadoop YARN Architecture (Edureka)
+
+**Mô hình MapReduce:**
+
+- [https://www.youtube.com/watch?v=y-1l5-1wiYb](https://www.youtube.com/watch?v=y-1l5-1wiYb) — What is MapReduce? Big Data Explained (IBM Technology)
+
+**Đọc và phân tích Log trên Hadoop/YARN:**
+
+- [https://www.youtube.com/watch?v=q85L989w42E](https://www.youtube.com/watch?v=q85L989w42E) — How to Read and Analyze Hadoop Logs (Cloudera Tutorial)
+
+# Phần 5: Bài tập thực hành nhỏ với AI
+
+Hãy sao chép các prompt dưới đây, thực hiện hội thoại cùng AI và lưu lại nội dung làm bài.
+
+**Prompt 1 — Phân loại & Áp dụng kiến thức (Tài nguyên YARN):**
+
+> "Tôi đang học về YARN. Hãy đóng vai một chuyên gia hệ thống. Giả sử tôi có một cụm Hadoop với tổng tài nguyên là 32GB RAM và 16 Cores CPU. Tôi muốn chạy đồng thời 3 ứng dụng: (1) một job Spark phân tích dữ liệu lớn cần 16GB RAM, (2) một job MapReduce cần 8GB RAM, và (3) một ứng dụng streaming chạy liên tục cần 12GB RAM. Hãy thách thức tôi giải quyết bài toán cấp phát tài nguyên này trên YARN. YARN sẽ làm gì để xử lý khi tổng nhu cầu vượt quá giới hạn vật lý của cụm? Nhận xét câu trả lời của tôi."
+
+**Prompt 2 — Thiết kế thuật toán (MapReduce logic):**
+
+> "Tôi đang làm quen với tư duy MapReduce. Hãy đưa ra một bài toán thực tế về phân tích dữ liệu bán hàng của chuỗi siêu thị Co.opmart. Dữ liệu thô gồm các dòng: `Ngày, Mã Cửa Hàng, Mã Sản Phẩm, Số Lượng, Đơn Giá`. Hãy yêu cầu tôi thiết kế cấu trúc Key-Value đầu vào/đầu ra và thuật toán chi tiết cho hàm Map, Shuffle, và Reduce để giải quyết bài toán: 'Tìm cửa hàng có tổng doanh thu lớn nhất trong tháng 5'. Hãy chấm điểm logic thiết kế của tôi."
+
+**Prompt 3 — Phản biện & Giới hạn (Đọc và xử lý lỗi qua Log):**
+
+> "Tôi đang học cách debug lỗi trên cụm YARN. Hãy đóng vai một chuyên gia DevOps đưa ra cho tôi một đoạn log lỗi thực tế dài khoảng 10-15 dòng khi chạy một job MapReduce (chứa lỗi cấu hình đường dẫn HDFS hoặc lỗi tràn bộ nhớ container). Đố tôi xác định nguyên nhân và đưa ra phương án cấu hình lại các tham số trong file `yarn-site.xml` hoặc lệnh chạy để sửa lỗi. Nhận xét chi tiết sau khi tôi phản hồi."
+
+# Phần 6: Bộ câu hỏi tự kiểm tra
+
+Sau khi hoàn thành tự học, hãy tự trả lời các câu hỏi sau để đánh giá độ hiểu của mình trước khi lên lớp:
+
+1. Trình bày quy trình từ lúc Client gửi một job MapReduce lên cụm cho đến khi job đó chạy hoàn thành. YARN ResourceManager và ApplicationMaster tương tác với nhau thế nào trong quy trình này? *(R/U)*
+2. Giải thích cơ chế hoạt động và vai trò của giai đoạn Shuffle & Sort trong mô hình MapReduce. Tại sao giai đoạn này lại tiêu tốn nhiều băng thông mạng nhất? *(R/U)*
+3. Giả sử ta có một file văn bản gồm 2 dòng:
+   `dữ liệu lớn dữ liệu`
+   `lớn hệ sinh thái`
+   Hãy viết tay từng bước dữ liệu biến đổi (đầu ra của Map, đầu ra của Shuffle & Sort, đầu ra của Reduce) khi chạy thuật toán Word Count đếm số lần xuất hiện của các từ. *(Ap)*
+4. Trong lập trình Python, hàm `map()` và `filter()` hoạt động thế nào? Hãy viết một đoạn code ngắn sử dụng `map` và `filter` để lấy ra bình luận của khách hàng có chứa từ "tốt" và chuyển toàn bộ bình luận đó thành chữ in hoa. Từ đó liên hệ với tư duy Map trong MapReduce. *(Ap)*
+5. Đọc đoạn log thực thi sau:
+   `2026-06-07 15:40:12,112 FATAL org.apache.hadoop.mapred.YarnChild: Error running child : java.lang.OutOfMemoryError: GC overhead limit exceeded`
+   Hãy giải thích ý nghĩa kỹ thuật của lỗi này. Lập trình viên hoặc người vận hành hệ thống nên làm gì (điều chỉnh code hay cấu hình YARN) để khắc phục triệt để lỗi này? *(An/Ev)*
+
+# Phần 7: Yêu cầu ghi chép và nộp bài
+
+- **Ghi chép tự học**: Viết câu trả lời cho 5 câu hỏi tự kiểm tra ở Phần 6.
+- **Sơ đồ tư duy**: Vẽ tay sơ đồ dòng chạy dữ liệu của job MapReduce trên YARN (được yêu cầu ở mục hình thức kiểm tra trên lớp). Bạn có thể vẽ trên giấy rồi chụp ảnh lại.
+- **Hội thoại AI**: Chụp màn hình hoặc sao chép cuộc trò chuyện với AI ở Phần 5.
+- **Nộp bài**: Đóng gói toàn bộ tài liệu học tập của bạn và tải lên hệ thống trước buổi học tiếp theo.

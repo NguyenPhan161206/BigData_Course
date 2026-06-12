@@ -1,0 +1,1433 @@
+% !TEX program = xelatex
+\documentclass[12pt,a4paper]{article}
+
+% --- Font & Language ---
+\usepackage{fontspec}
+\setmainfont{Latin Modern Roman}
+\setsansfont{Latin Modern Sans}
+\setmonofont{Latin Modern Mono}
+% Arrow character fix
+\usepackage{newunicodechar}
+\newunicodechar{→}{\ensuremath{\rightarrow}}
+\newunicodechar{⟶}{\ensuremath{\longrightarrow}}
+\newunicodechar{⇒}{\ensuremath{\Rightarrow}}
+
+
+% --- Geometry ---
+\usepackage[top=2cm, bottom=2.5cm, left=2.5cm, right=2.5cm, headheight=14pt]{geometry}
+
+% --- Packages ---
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{xurl}
+\usepackage{caption}
+\usepackage[figurename=Hình]{caption}
+
+% --- Colors ---
+\definecolor{primary}{HTML}{1a237e}
+\definecolor{secondary}{HTML}{004d40}
+\definecolor{codebg}{HTML}{f5f5f5}
+\definecolor{codeframe}{HTML}{e0e0e0}
+
+% --- Hyperlink ---
+\hypersetup{
+    colorlinks=true,
+    linkcolor=primary,
+    urlcolor=blue!60!black,
+    citecolor=secondary
+}
+
+% --- Fancy Header ---
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\sffamily\small Big Data Engineering --- Chapter 1}
+\fancyhead[R]{\sffamily\small IT-Oriented Edition}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% --- Title Format ---
+\titleformat{\section}{\Large\bfseries\sffamily\color{primary}}{}{0em}{}[\vspace{-0.5ex}\rule{\textwidth}{0.4pt}]
+\titleformat{\subsection}{\large\bfseries\sffamily\color{secondary}}{}{0em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\sffamily}{}{0em}{}
+
+% --- Listings ---
+\lstset{
+    language=Python,
+    backgroundcolor=\color{codebg},
+    basicstyle=\small\ttfamily,
+    frame=single,
+    rulecolor=\color{codeframe},
+    breaklines=true,
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    keywordstyle=\color{blue!70!black}\bfseries,
+    commentstyle=\color{green!40!black},
+    stringstyle=\color{red!60!black},
+    tabsize=2,
+    showstringspaces=false,
+    captionpos=b
+}
+
+% --- Vietnamese support via polyglossia ---
+\usepackage{polyglossia}
+\setmainlanguage{vietnamese}
+
+% --- Title ---
+\title{\sffamily\bfseries\color{primary}
+    Big Data Engineering \\[4pt]
+    \large Kiến trúc, Công nghệ \& Hệ sinh thái
+}
+\author{Dành cho sinh viên Công nghệ Thông tin}
+\date{\today}
+
+\begin{document}
+\maketitle
+\thispagestyle{empty}
+\vfill
+\begin{abstract}
+\noindent\sffamily
+Tài liệu này tổng hợp toàn bộ kiến thức nền tảng về Big Data Engineering dưới góc nhìn Công nghệ Thông tin --- thay thế hoàn toàn cách tiếp cận kinh doanh/quản trị.
+Nội dung bao phủ từ nền tảng hệ thống phân tán, lưu trữ, xử lý, truy vấn, pipeline cho đến các kiến trúc hiện đại.
+Mỗi khái niệm đều được giải thích với chiều sâu kỹ thuật, kèm so sánh công nghệ và các quyết định thiết kế (trade-off).
+\end{abstract}
+\vspace{2cm}
+\tableofcontents
+\newpage
+
+% ===================================================================
+\section{Distributed Systems Foundations}
+% ===================================================================
+Hệ thống Big Data về bản chất là các \textbf{hệ thống phân tán (distributed systems)}: nhiều máy tính (node) kết nối qua mạng, phối hợp với nhau để giải quyết một bài toán duy nhất.
+Hiểu được nền tảng này là tiên quyết trước khi đi sâu vào bất kỳ công nghệ Big Data nào (Hadoop, Spark, Cassandra, Kafka, v.v.).
+
+\paragraph{Tư duy nền tảng:}
+\begin{itemize}
+    \item Một hệ thống phân tán \textbf{phải luôn giả định rằng mạng không đáng tin cậy} — packet có thể mất, delay, hoặc đến sai thứ tự.
+    \item Các node có thể \textbf{crash} bất cứ lúc nào (fail-stop) hoặc trở nên \textbf{chậm bất thường} (fail-slow).
+    \item Đồng hồ trên các node \textbf{không đồng bộ tuyệt đối} — không thể dựa hoàn toàn vào timestamp để xác định thứ tự sự kiện.
+    \item Toàn bộ thiết kế của Big Data Engineering xoay quanh việc \textbf{sống chung với những giới hạn này}.
+\end{itemize}
+
+% -------------------------------------------------------------------
+\subsection{CAP Theorem (Định lý Brewer)}
+% -------------------------------------------------------------------
+Định lý CAP (Brewer's Theorem) là một trong những định lý nền tảng nhất của distributed systems.
+Nó phát biểu rằng \textbf{trong một hệ thống phân tán, bạn chỉ có thể đáp ứng tối đa 2 trong 3 đặc tính} sau đây:
+
+\begin{itemize}
+    \item \textbf{Consistency (C) — Nhất quán:}
+        Mọi node đều thấy cùng một dữ liệu tại cùng thời điểm.
+        Nghĩa là: client A ghi X = 5 vào node 1, sau đó client B đọc từ node 2 bất kỳ đều thấy X = 5.
+        Nếu đọc được X = 3 (giá trị cũ) là vi phạm consistency.
+        
+    \item \textbf{Availability (A) — Khả dụng:}
+        Mọi request đều nhận được response không timeout (dù response đó có thể trả về dữ liệu cũ).
+        Hệ thống không bao giờ từ chối phục vụ — mỗi node không bị lỗi đều phải trả lời.
+        
+    \item \textbf{Partition Tolerance (P) — Chịu phân mảnh:}
+        Hệ thống vẫn hoạt động bình thường khi mất kết nối giữa các node (network partition).
+        Ví dụ: cáp quang giữa hai datacenter bị đứt, nhưng mỗi datacenter vẫn phải tự hoạt động được.
+\end{itemize}
+
+\paragraph{Ví dụ trực quan:} Hãy tưởng tượng một cuộc điện thoại giữa 2 người:
+\begin{itemize}
+    \item \textbf{Không partition (mạng tốt):} Cả hai nghe rõ, có thể trao đổi thông tin chính xác (C), và luôn có người trả lời (A) — cả 3 đều đạt được.
+    \item \textbf{Có partition (mất sóng):} 
+        \begin{itemize}
+            \item Nếu chọn CP: Một người im lặng chờ (không trả lời) cho đến khi sóng khôi phục — đánh đổi Availability.
+            \item Nếu chọn AP: Một người nói tiếp mà không cần nghe thấy phản hồi — đánh đổi Consistency (có thể nghe nhầm).
+        \end{itemize}
+\end{itemize}
+
+\paragraph{Tại sao Partition Tolerance là bắt buộc?}
+Trong môi trường phân tán, network partition là \textbf{không thể tránh khỏi}: switch hỏng, cáp quang đứt, router quá tải, firewall chặn, v.v.
+Vì partition là unavoidable, thực tế bạn chỉ có \textbf{2 lựa chọn}: \textbf{CP} hoặc \textbf{AP}, không có CA (vì CA chỉ tồn tại khi không có partition — tức hệ thống không phân tán).
+
+\paragraph{Các lựa chọn trong thực tế:}
+\begin{itemize}
+    \item \textbf{CP (Consistency + Partition Tolerance):}
+        Khi partition xảy ra, hệ thống \textbf{từ chối ghi} (hoặc đọc) để đảm bảo dữ liệu nhất quán.
+        Ví dụ: \textbf{HBase}, \textbf{ZooKeeper}, \textbf{MongoDB} (cấu hình mặc định).
+        Phù hợp cho: hệ thống tài chính, giao dịch ngân hàng, metadata store.
+        
+    \item \textbf{AP (Availability + Partition Tolerance):}
+        Khi partition xảy ra, mỗi node \textbf{vẫn chấp nhận ghi/đọc}, dù có thể dữ liệu không đồng nhất.
+        Khi partition được chữa lành, các node tự đồng bộ (eventual consistency).
+        Ví dụ: \textbf{Cassandra}, \textbf{DynamoDB}, \textbf{Couchbase}.
+        Phù hợp cho: CDN, social media, IoT, catalog sản phẩm.
+\end{itemize}
+
+% -------------------------------------------------------------------
+\subsection{PACELC --- Mở rộng CAP}
+% -------------------------------------------------------------------
+CAP chỉ xét hành vi của hệ thống \textbf{khi có partition} (trạng thái lỗi).
+Nhưng thực tế, hệ thống hoạt động phần lớn thời gian trong trạng thái \textbf{bình thường (không partition)}.
+PACELC được Daniel J. Abadi đề xuất năm 2012 để bổ sung:
+
+\begin{itemize}
+    \item \textbf{P} — Nếu có \textbf{P}artition:
+        hệ thống phải chọn giữa \textbf{A}vailability và \textbf{C}onsistency (như CAP).
+    \item \textbf{E}lse — Nếu \textbf{Không} có partition (trạng thái bình thường):
+        hệ thống phải chọn giữa \textbf{L}atency (độ trễ thấp) và \textbf{C}onsistency.
+\end{itemize}
+
+\paragraph{Ví dụ cụ thể:}
+\begin{itemize}
+    \item \textbf{DynamoDB (AP/EL):}
+        \begin{itemize}
+            \item Khi partition: chọn Availability (vẫn ghi được) thay vì Consistency.
+            \item Khi bình thường: chọn Latency thấp (ghi vào 1 node là OK, không chờ đồng bộ) thay vì đợi tất cả node.
+        \end{itemize}
+    \item \textbf{HBase (CP/EC):}
+        \begin{itemize}
+            \item Khi partition: chọn Consistency (từ chối ghi) thay vì Availability.
+            \item Khi bình thường: chọn Consistency (đợi ghi vào tất cả replica) thay vì latency thấp.
+        \end{itemize}
+    \item \textbf{Cassandra (AP/EL — có thể cấu hình):}
+        \begin{itemize}
+            \item Mặc định AP, có thể điều chỉnh consistency level (ONE, QUORUM, ALL) để đánh đổi.
+        \end{itemize}
+\end{itemize}
+
+\paragraph{Tại sao PACELC quan trọng?}
+Vì trong thực tế, hệ thống có partition chỉ \textbf{1--5\% thời gian}. 95\% thời gian còn lại, quyết định giữa latency và consistency mới là yếu tố ảnh hưởng trực tiếp đến trải nghiệm người dùng và chi phí vận hành.
+
+% -------------------------------------------------------------------
+\subsection{Consistency Models (Các mô hình nhất quán)}
+% -------------------------------------------------------------------
+Có nhiều mức độ đảm bảo nhất quán, từ yếu (hiệu năng cao) đến mạnh (hiệu năng thấp).
+Hiểu rõ các mức này giúp chọn công nghệ và cấu hình phù hợp.
+
+\subsubsection{Eventual Consistency (Nhất quán cuối cùng)}
+\begin{itemize}
+    \item \textbf{Ý tưởng:} Nếu không có ghi mới, tất cả bản sao sẽ \textbf{hội tụ} về cùng một giá trị sau một khoảng thời gian không xác định.
+    \item \textbf{Cách hoạt động:} Client ghi vào node A, node A trả lời OK ngay. Node B và C vẫn có giá trị cũ. Sau đó, A gửi cập nhật cho B và C (asynchronous replication). Trong khoảng thời gian này, đọc từ B hoặc C có thể trả về giá trị cũ.
+    \item \textbf{Dùng ở đâu:} DNS (Domain Name System), CDN (Content Delivery Network), Cassandra (chế độ AP), DynamoDB (consistent read = false).
+    \item \textbf{Ví dụ:} Bạn đổi avatar Facebook. Ngay lập tức bạn thấy avatar mới, nhưng bạn bè có thể thấy avatar cũ trong vài giây đến vài phút.
+    \item \textbf{Điểm yếu:} Đọc được dữ liệu cũ (stale read). Không phù hợp cho giao dịch tài chính.
+\end{itemize}
+
+\subsubsection{Causal Consistency (Nhất quán nhân quả)}
+\begin{itemize}
+    \item \textbf{Ý tưởng:} Các thao tác có \textbf{quan hệ nhân quả} (causal relationship) phải được thấy bởi mọi node theo đúng thứ tự. Thao tác không liên quan (concurrent) không cần đảm bảo thứ tự.
+    \item \textbf{Phân biệt:}
+        \begin{itemize}
+            \item A \textit{xảy ra trước} B nếu: (1) A và B trên cùng tiến trình, A chạy trước B; (2) A là ghi, B là đọc giá trị do A ghi ra; (3) bắc cầu.
+            \item A và B \textit{concurrent} nếu không có quan hệ nhân quả.
+        \end{itemize}
+    \item \textbf{Ví dụ:} Alice đăng ảnh (A), Bob comment vào ảnh đó (B). B có quan hệ nhân quả với A (vì comment vào ảnh). Mọi người phải thấy ảnh \textit{trước} khi thấy comment. Nhưng nếu Bob đồng thời thích (like) một ảnh khác của Charlie (C), không liên quan đến A, thì thứ tự A-C không quan trọng.
+    \item \textbf{Dùng ở đâu:} COPS (Client-centric Offline Processing System), Bolt-on causal consistency, một phần trong MongoDB.
+    \item \textbf{Mạnh hơn:} eventual (vì có tôn trọng thứ tự nhân quả). Yếu hơn: sequential.
+\end{itemize}
+
+\subsubsection{Sequential Consistency (Nhất quán tuần tự)}
+\begin{itemize}
+    \item \textbf{Ý tưởng:} Mọi node thấy các thao tác \textbf{theo cùng một thứ tự}, nhưng thứ tự đó \textbf{không cần khớp với thời gian thực} (real time).
+    \item \textbf{Nói cách khác:} Tồn tại một thứ tự toàn cục được mọi node đồng thuận, nhưng thứ tự này có thể khác với thứ tự mà các thao tác thực sự diễn ra theo đồng hồ vật lý.
+    \item \textbf{Ví dụ:} 
+        \begin{itemize}
+            \item Node 1: ghi X=1, ghi Y=2
+            \item Node 2: đọc Y=2, đọc X=1 (thứ tự Y rồi X)
+            \item Node 3: đọc X=1, đọc Y=2 (thứ tự X rồi Y)
+        \end{itemize}
+        Cả node 2 và node 3 đều thấy thao tác theo một thứ tự nhất quán (dù khác nhau), không ai thấy thứ tự "X=1 sau Y=2" rồi lại "Y=2 sau X=1" — đó là vi phạm sequential consistency.
+    \item \textbf{Hiệu năng:} Đắt hơn causal nhưng rẻ hơn linearizability.
+\end{itemize}
+
+\subsubsection{Linearizability (Strong Consistency — Nhất quán mạnh)}
+\begin{itemize}
+    \item \textbf{Ý tưởng:} Mọi thao tác xuất hiện như thể chúng được thực hiện \textbf{ngay lập tức} tại một \textbf{thời điểm duy nhất} giữa lúc invoke và response.
+    \item \textbf{Nói cách khác:} Hệ thống hành xử như thể chỉ có \textbf{một bản sao duy nhất} của dữ liệu (single-copy consistency), và mọi thao tác đều tuần tự hóa theo thời gian thực.
+    \item \textbf{Ví dụ:} 
+        \begin{enumerate}
+            \item Client A ghi X = 5 tại thời điểm T1
+            \item Client B đọc X tại thời điểm T2 > T1 → phải thấy X = 5
+            \item Nếu B đọc tại T2 mà vẫn thấy X = 3 → vi phạm linearizability
+        \end{enumerate}
+    \item \textbf{Tại sao đắt?} 
+        \begin{itemize}
+            \item Mọi ghi phải được đồng bộ đến tất cả node trước khi trả về (hoặc đến quorum).
+            \item Cần distributed consensus (Paxos, Raft, Zab) để thống nhất thứ tự.
+            \item Latency tăng vì phải chờ network round-trip đến các node khác.
+        \end{itemize}
+    \item \textbf{Dùng ở đâu:} ZooKeeper, etcd, Spanner, HBase, PostgreSQL với synchronous replication.
+    \item \textbf{Khi nào cần:} Giao dịch tài chính, khóa phân tán (distributed lock), leader election, metadata management.
+\end{itemize}
+
+\paragraph{Thang đo Consistency-Hiệu năng:}
+\[
+\underbrace{\text{Eventual}}_{\text{Hiệu năng cao}} \rightarrow \text{Causal} \rightarrow \text{Sequential} \rightarrow \underbrace{\text{Linearizability}}_{\text{Nhất quán cao}}
+\]
+Mỗi bước lên một mức, hiệu năng giảm khoảng 2--5x, latency tăng.
+
+% -------------------------------------------------------------------
+\subsection{Quorum trong Distributed Storage}
+% -------------------------------------------------------------------
+Quorum là cơ chế kiểm soát số lượng node phải xác nhận ghi/đọc trong hệ thống replicated storage.
+Nó cho phép lập trình viên \textbf{đánh đổi giữa consistency và performance} một cách có kiểm soát.
+
+\paragraph{Các tham số cơ bản:}
+\begin{itemize}
+    \item $N$ (\textit{Replication Factor}): Tổng số bản sao (replica) của mỗi mẩu dữ liệu.
+    \item $W$ (\textit{Write Concern}): Số node phải xác nhận ghi thành công trước khi write được coi là hoàn tất.
+    \item $R$ (\textit{Read Concern}): Số node phải đọc trước khi trả về kết quả cho client.
+\end{itemize}
+
+\paragraph{Các trường hợp và ý nghĩa:}
+\begin{itemize}
+    \item \textbf{$R + W > N$}: Strong Consistency (nhất quán mạnh).
+        \begin{itemize}
+            \item \textbf{Lý do:} Ít nhất một node trong tập đọc phải có dữ liệu mới nhất từ tập ghi (giao nhau bắt buộc).
+            \item \textbf{Ví dụ:} $N=3$, $W=2$, $R=2$ → giao nhau: 2 + 2 = 4 > 3. Mỗi tập ghi (2 node) và tập đọc (2 node) luôn có ít nhất 1 node chung → node chung đó đảm bảo dữ liệu mới nhất.
+        \end{itemize}
+    \item \textbf{$R + W \le N$}: Eventual Consistency.
+        \begin{itemize}
+            \item Có thể xảy ra stale read (đọc dữ liệu cũ) vì tập ghi và tập đọc không giao nhau.
+            \item Phù hợp cho hệ thống ưu tiên latency thấp.
+        \end{itemize}
+    \item \textbf{$W = N$}: Ghi chậm nhất (phải đợi tất cả node), nhưng đọc nhanh nhất (cần $R = 1$).
+    \item \textbf{$R = N$}: Đọc chậm nhất (phải đọc tất cả node), so sánh version để lấy mới nhất.
+\end{itemize}
+
+\paragraph{Ví dụ thực tế với Cassandra:}
+Cassandra cho phép cấu hình consistency level per-query:
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+Consistency Level & $N=3$ tương đương & Trade-off \\
+\midrule
+\texttt{ONE} & $W=1, R=1$ & Latency thấp nhất, stale read \\
+\texttt{QUORUM} & $W=2, R=2$ & Cân bằng, strong consistency \\
+\texttt{ALL} & $W=3, R=3$ & Chậm nhất, an toàn nhất \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Công thức quorum tối ưu:}
+\[
+W = R = \left\lfloor \frac{N}{2} \right\rfloor + 1
+\]
+Với $N=3$: $W = R = 2$ (majority). Với $N=5$: $W = R = 3$.
+Đây là cấu hình \textbf{tối ưu}: strong consistency với số lượng node tối thiểu, giảm latency đồng thời.
+
+% -------------------------------------------------------------------
+\subsection{Vector Clocks (Đồng hồ Vector)}
+% -------------------------------------------------------------------
+Trong hệ thống phân tán, việc xác định \textbf{thứ tự các sự kiện} là rất quan trọng.
+Tuy nhiên, đồng hồ vật lý trên các node không đồng bộ với nhau (clock skew).
+\textbf{Vector Clock} là giải pháp: mỗi node duy trì một vector các counter để ghi nhận \textbf{quan hệ nhân quả} giữa các sự kiện.
+
+\paragraph{Cấu trúc:}
+Mỗi node $i$ duy trì vector $(node_1 \to counter_1,\; node_2 \to counter_2,\; ...,\; node_n \to counter_n)$.
+Khi node $i$ thực hiện một sự kiện (ghi dữ liệu), nó tăng $counter_i$ của chính nó lên 1.
+
+\paragraph{Cách so sánh:}
+\begin{itemize}
+    \item Vector A $\le$ Vector B (A xảy ra trước B) nếu \textbf{mọi} thành phần của A đều $\le$ thành phần tương ứng của B, và \textbf{có ít nhất một} thành phần $<$.
+    \item Nếu A $\not\le$ B và B $\not\le$ A (không so sánh được) ⇒ A và B là \textbf{concurrent} (xảy ra đồng thời), có xung đột (conflict).
+\end{itemize}
+
+\paragraph{Ví dụ cụ thể:}
+\begin{verbatim}
+Ban đầu:  X = 0, vector clock = (A:0, B:0, C:0)
+
+1. Node A ghi X = 5:
+   Vector A = (A:1, B:0, C:0)
+
+2. Node B ghi X = 10 (sau khi nhận từ A):
+   Vector B = (A:1, B:1, C:0)  
+   (B tăng counter của B, giữ nguyên counter của A)
+   
+3. Node C ghi X = 20 (KHÔNG biết về A và B):
+   Vector C = (A:0, B:0, C:1)
+   
+4. So sánh:
+   - Vector của B (A:1,B:1,C:0) vs của C (A:0,B:0,C:1):
+     B ≤ C? Không (vì A:1 > A:0, C:0 < C:1)
+     C ≤ B? Không (vì A:0 < A:1, B:0 < B:1, C:1 > C:0)
+     ⇒ CONCURRENT ⇒ XUNG ĐỘT! Cần merge thủ công hoặc CRDT.
+\end{verbatim}
+
+\paragraph{Dùng ở đâu:} 
+\begin{itemize}
+    \item \textbf{DynamoDB:} Vector clock được lưu kèm mỗi bản ghi. Khi đọc, client có thể nhận được nhiều version (trường hợp conflict). Client chịu trách nhiệm merge (gọi là "last write wins" hoặc merge thủ công).
+    \item \textbf{Riak:} Sử dụng vector clock + CRDT để giải quyết conflict tự động.
+    \item \textbf{Cassandra:} Đơn giản hóa bằng timestamp vật lý (last-write-wins), hi sinh causal consistency để lấy performance.
+\end{itemize}
+
+% -------------------------------------------------------------------
+\subsection{Horizontal vs Vertical Scaling}
+% -------------------------------------------------------------------
+Đây là quyết định kiến trúc quan trọng nhất khi thiết kế hệ thống Big Data.
+
+\subsubsection{Vertical Scaling (Scale-up)}
+\begin{itemize}
+    \item \textbf{Cách làm:} Nâng cấp phần cứng của một máy duy nhất: thêm CPU cores, RAM, ổ SSD nhanh hơn.
+    \item \textbf{Ưu điểm:}
+        \begin{itemize}
+            \item Không cần thay đổi code (RDBMS cũ vẫn chạy).
+            \item Maintenance đơn giản (chỉ 1 máy).
+            \item Không có network overhead.
+        \end{itemize}
+    \item \textbf{Nhược điểm:}
+        \begin{itemize}
+            \item \textbf{Giới hạn vật lý:} Một máy không thể có 10TB RAM hay 512 CPU cores được. Máy mạnh nhất thế giới (2024) có tối đa ~16TB RAM, trong khi Big Data dataset thường là PB.
+            \item \textbf{Chi phí tăng phi tuyến:} Máy 2x mạnh hơn thường đắt hơn 4--5x (không phải 2x). Ví dụ: server 512GB RAM đắt gấp 3 lần server 256GB RAM.
+            \item \textbf{Single point of failure:} Nếu máy hỏng, toàn bộ hệ thống ngừng hoạt động.
+        \end{itemize}
+\end{itemize}
+
+\subsubsection{Horizontal Scaling (Scale-out)}
+\begin{itemize}
+    \item \textbf{Cách làm:} Thêm nhiều máy (thường là commodity hardware — phần cứng phổ thông, giá rẻ) vào cluster, phân tán dữ liệu và xử lý lên tất cả.
+    \item \textbf{Ưu điểm:}
+        \begin{itemize}
+            \item \textbf{Không giới hạn về lý thuyết:} Cần 1PB? Thêm 100 máy mỗi máy 10TB.
+            \item \textbf{Chi phí tuyến tính:} 2x dữ liệu → 2x số máy → 2x chi phí.
+            \item \textbf{Fault tolerance:} Một máy hỏng, các máy khác vẫn chạy.
+            \item \textbf{Sử dụng phần cứng rẻ:} 10 máy $5,000 mỗi máy thay vì một máy $200,000.
+        \end{itemize}
+    \item \textbf{Nhược điểm:}
+        \begin{itemize}
+            \item \textbf{Phức tạp:} Phải có distributed coordination, failure handling, data partitioning.
+            \item \textbf{Network overhead:} Dữ liệu phải di chuyển giữa các node (shuffle) — chậm hơn local access 10--100x.
+            \item \textbf{Phần mềm phức tạp:} Cần distributed filesystem (HDFS), distributed compute (MapReduce/Spark), distributed coordination (ZooKeeper).
+        \end{itemize}
+\end{itemize}
+
+\paragraph{Kết luận:}
+Big Data bắt buộc scale-out. Đây là lý do tại sao RDBMS truyền thống (chạy scale-up) thất bại trước Big Data.
+Tuy nhiên, trong cloud, \textit{vertical scaling cũng được dùng kết hợp}: scale-up từng node (chọn instance type lớn hơn) rồi scale-out thêm node. Ví dụ: chọn m4.xlarge (4 cores/16GB) → m4.4xlarge (16 cores/64GB) → thêm nhiều m4.4xlarge.
+
+% -------------------------------------------------------------------
+\subsection{Replication Strategies (Chiến lược sao chép)}
+% -------------------------------------------------------------------
+Replication là kỹ thuật lưu nhiều bản sao (replica) của cùng một dữ liệu trên nhiều node.
+Mục đích: \textbf{fault tolerance} (dữ liệu không mất nếu node hỏng) và \textbf{availability} (đọc từ node gần nhất).
+
+\subsubsection{Synchronous Replication (Sao chép đồng bộ)}
+\begin{itemize}
+    \item \textbf{Cách hoạt động:}
+        \begin{enumerate}
+            \item Client ghi vào node chính (primary).
+            \item Primary ghi vào tất cả replica (secondary).
+            \item Tất cả replica xác nhận đã ghi xong.
+            \item Primary trả lời client: "Thành công!"
+        \end{enumerate}
+    \item \textbf{Hệ quả:} 
+        \begin{itemize}
+            \item \textbf{Consistency:} Cao nhất — mọi replica đều có dữ liệu mới nhất ngay sau khi ghi.
+            \item \textbf{Latency:} Cao — phải chờ round-trip đến tất cả node.
+            \item \textbf{Availability:} Thấp — nếu một replica bị lỗi, ghi bị block hoặc fail.
+        \end{itemize}
+    \item \textbf{Dùng ở đâu:} PostgreSQL synchronous replication, MySQL Group Replication, HDFS (ghi block gốc + 2 replica).
+\end{itemize}
+
+\subsubsection{Asynchronous Replication (Sao chép bất đồng bộ)}
+\begin{itemize}
+    \item \textbf{Cách hoạt động:}
+        \begin{enumerate}
+            \item Client ghi vào primary.
+            \item Primary trả lời client ngay: "Thành công!"
+            \item Sau đó, primary gửi cập nhật đến replica ở background (thường là batch).
+        \end{enumerate}
+    \item \textbf{Hệ quả:}
+        \begin{itemize}
+            \item \textbf{Latency:} Thấp nhất — không chờ replica.
+            \item \textbf{Consistency:} Thấp — replica có dữ liệu cũ trong khoảng thời gian nhất định.
+            \item \textbf{Rủi ro:} Nếu primary crash trước khi kịp đồng bộ, replica sẽ không có dữ liệu mới nhất → \textbf{mất dữ liệu (data loss)}.
+        \end{itemize}
+    \item \textbf{Dùng ở đâu:} MySQL asynchronous replication (mặc định), MongoDB replica set mặc định, Cassandra (cấu hình AP), Kafka replication với \texttt{acks=1}.
+\end{itemize}
+
+\subsubsection{Quorum-based Replication}
+\begin{itemize}
+    \item \textbf{Cách hoạt động:} Dung hòa giữa đồng bộ và bất đồng bộ. Chỉ cần \textbf{W} node (trong tổng số N) xác nhận ghi là client được trả lời.
+    \item \textbf{Hệ quả:}
+        \begin{itemize}
+            \item \textbf{Consistency:} Có thể cấu hình (từ yếu đến mạnh) tùy theo W và R.
+            \item \textbf{Latency:} Trung bình — chỉ chờ W node, không phải tất cả N.
+            \item \textbf{Fault tolerance:} Hệ thống chịu được $N - W$ node hỏng (với ghi) và $N - R$ node hỏng (với đọc).
+        \end{itemize}
+    \item \textbf{Ví dụ:} Cassandra với \texttt{ConsistencyLevel.QUORUM} ($N=3$, $W=2$, $R=2$).
+\end{itemize}
+
+\paragraph{So sánh tổng quan:}
+\begin{center}
+\begin{tabular}{llll}
+\toprule
+Tiêu chí & Đồng bộ & Bất đồng bộ & Quorum \\
+\midrule
+Consistency & Cao nhất & Thấp nhất & Có thể cấu hình \\
+Latency & Cao nhất & Thấp nhất & Trung bình \\
+Fault tolerance & Thấp ($N-1$ fail) & Cao ($N-1$ fail) & Có thể cấu hình \\
+Mất dữ liệu & Không & Có thể & Tùy cấu hình \\
+Độ phức tạp & Thấp & Thấp & Trung bình \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% -------------------------------------------------------------------
+\subsection{Sharding Strategies (Chiến lược phân mảnh)}
+% -------------------------------------------------------------------
+Sharding (phân mảnh) là kỹ thuật \textbf{chia dữ liệu thành nhiều phần nhỏ hơn} (shard) và lưu mỗi phần trên một node khác nhau.
+Khác với replication (nhân bản toàn bộ dữ liệu), sharding chia dữ liệu — mỗi node chỉ giữ một phần.
+
+\subsubsection{Range-based Sharding}
+\begin{itemize}
+    \item \textbf{Cách hoạt động:} Chia dữ liệu theo khoảng giá trị của một column (shard key).
+    \item \textbf{Ví dụ:}
+        \begin{verbatim}
+        Shard 1: user_id 1 - 100,000
+        Shard 2: user_id 100,001 - 200,000
+        Shard 3: user_id 200,001 - 300,000
+        ...
+        \end{verbatim}
+    \item \textbf{Ưu điểm:} 
+        \begin{itemize}
+            \item Đơn giản, dễ implement.
+            \item Query theo range rất hiệu quả (ví dụ: \texttt{WHERE user\_id BETWEEN 5000 AND 10000} chỉ cần scan 1 shard).
+            \item Có thể dùng làm index.
+        \end{itemize}
+    \item \textbf{Nhược điểm:} 
+        \begin{itemize}
+            \item \textbf{Hotspot:} Một shard có thể nhận nhiều request hơn các shard khác (ví dụ: user_id 1-100,000 là user đăng ký sớm, active nhiều hơn → shard 1 quá tải).
+            \item \textbf{Skew:} Phân bố dữ liệu không đều (một số shard lớn, một số nhỏ) nếu shard key không được chọn cẩn thận.
+            \item \textbf{Khó rebalance:} Khi thêm node, phải split range lớn — tốn thời gian migrate dữ liệu.
+        \end{itemize}
+    \item \textbf{Dùng ở đâu:} MongoDB (mặc định), MySQL sharding, Bigtable.
+\end{itemize}
+
+\subsubsection{Hash-based Sharding}
+\begin{itemize}
+    \item \textbf{Cách hoạt động:} Tính hash của shard key, lấy modulo với số node:
+        \[
+        shard\_id = hash(key) \bmod N
+        \]
+        với $N$ là tổng số shard.
+    \item \textbf{Ví dụ:} \texttt{hash("user\_12345") \% 4 = 2} → dữ liệu user\_12345 vào shard 2.
+    \item \textbf{Ưu điểm:}
+        \begin{itemize}
+            \item \textbf{Phân bố đều:} Dữ liệu được phân phối đồng đều về mặt lý thuyết (nếu hash function tốt, ví dụ MD5, SHA-256).
+            \item Tránh hotspot: không có shard nào chịu tải nhiều hơn shard nào.
+        \end{itemize}
+    \item \textbf{Nhược điểm:}
+        \begin{itemize}
+            \item \textbf{Khó rebalance khi thêm node:} Nếu $N$ thay đổi từ 4 → 5, \texttt{hash(key) \% 5} cho kết quả hoàn toàn khác với cũ. Gần như \textbf{tất cả dữ liệu đều phải di chuyển} (reshuffle toàn bộ).
+            \item Query range kém hiệu quả (dữ liệu gần nhau về giá trị bị phân tán khắp nơi).
+        \end{itemize}
+    \item \textbf{Dùng ở đâu:} MongoDB hashed sharding, Redis Cluster, Elasticsearch routing.
+\end{itemize}
+
+\subsubsection{Consistent Hashing (Băm nhất quán)}
+\begin{itemize}
+    \item \textbf{Cách hoạt động:} 
+        \begin{enumerate}
+            \item Cả key và node đều được hash lên một \textbf{vòng tròn} (ring) có giá trị từ 0 đến $2^{32} - 1$.
+            \item Mỗi key được lưu tại node có hash gần nhất theo chiều kim đồng hồ.
+            \item Mỗi node phụ trách một "cung" (segment) trên vòng tròn.
+        \end{enumerate}
+    \item \textbf{Ví dụ minh họa (vòng tròn 0--100):}
+        \begin{verbatim}
+        Node A hash đến 20
+        Node B hash đến 50
+        Node C hash đến 80
+        
+        Key "X" hash = 10  → thuộc Node A (vì A gần nhất 
+                              theo chiều kim đồng hồ từ 10)
+        Key "Y" hash = 30  → thuộc Node B
+        Key "Z" hash = 90  → thuộc Node C
+        \end{verbatim}
+    \item \textbf{Ưu điểm (quan trọng nhất):}
+        \begin{itemize}
+            \item \textbf{Thêm/bớt node chỉ ảnh hưởng neighbor gần nhất:}
+                \begin{itemize}
+                    \item Thêm Node D (hash = 40) vào giữa A (20) và B (50).
+                    \item Chỉ các key trong khoảng (20, 40] di chuyển từ B → D.
+                    \item Các key khác không bị ảnh hưởng.
+                \end{itemize}
+            \item Giảm lượng dữ liệu cần di chuyển từ O(N) (hash-based) xuống O(1/N) (consistent hashing).
+        \end{itemize}
+    \item \textbf{Cải tiến — Virtual Nodes:}
+        \begin{itemize}
+            \item Mỗi physical node có nhiều "virtual nodes" trên vòng tròn (ví dụ: 100--200 vnode/node).
+            \item Giúp phân bố đều hơn khi các node không đồng nhất về tài nguyên.
+            \item Dùng trong Cassandra và DynamoDB.
+        \end{itemize}
+    \item \textbf{Dùng ở đâu:} \textbf{Cassandra} (Partitioner), \textbf{DynamoDB}, \textbf{Akka}, \textbf{Voldemort}, CDN caching (như trong Amazon CloudFront).
+\end{itemize}
+
+\paragraph{So sánh 3 chiến lược Sharding:}
+\begin{center}
+\begin{tabular}{llll}
+\toprule
+Tiêu chí & Range-based & Hash-based & Consistent Hashing \\
+\midrule
+Phân bố dữ liệu & Không đều & Đều & Gần đều (với vnode) \\
+Query range & Tốt & Kém & Kém \\
+Rebalance khi thêm node & Khó (O(N)) & Rất khó (O(N)) & Dễ (O(1/N)) \\
+Hotspot & Có & Không & Ít \\
+Độ phức tạp & Thấp & Thấp & Trung bình \\
+Sử dụng phổ biến & MongoDB, MySQL & Redis Cluster & Cassandra, DynamoDB \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\newpage
+
+% ===================================================================
+\section{3Vs/5Vs từ Góc nhìn Kỹ thuật}
+% ===================================================================
+Ba đặc trưng kinh điển được phân tích dưới góc nhìn kỹ thuật hệ thống, không phải business.
+
+\subsection{Volume --- Khối lượng}
+\paragraph{Thách thức kỹ thuật:}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Bộ nhớ đơn node không đủ:} RAM máy tính cá nhân tối đa ~1TB, trong khi Big Data lên đến PB.
+    \item \textbf{I/O bottleneck:} Đọc 1TB từ ổ SSD mất ~30 phút; từ HDD ~3 giờ. Cần I/O song song (parallel I/O) từ nhiều node.
+    \item \textbf{Mạng (Network):} Shuffle dữ liệu giữa các node là operation đắt nhất (50--70\% thời gian job).
+\end{itemize}
+\paragraph{Giải pháp:} HDFS chunking (128MB/block), data locality (tính toán tại nơi lưu trữ), compression.
+
+\subsubsection{HDFS Block Size \& Replication}
+\begin{itemize}
+    \item Block mặc định: 128MB (Hadoop 2.x+) thay vì 64MB (Hadoop 1.x). Lý do: giảm số lượng metadata entries trên NameNode.
+    \item Replication factor mặc định: 3. Công thức: $\frac{block\_size}{disk\_throughput} \approx map\_task\_time$ để đảm bảo task không chờ I/O.
+    \item Rack awareness: Replica 1 cùng rack, replica 2 và 3 khác rack → cân bằng giữa latency và fault tolerance.
+\end{itemize}
+
+\paragraph{Công thức throughput ước lượng:}
+\[
+Throughput_{cluster} = \frac{BlockSize \times NumDisks \times NumNodes}{ReplicationFactor \times ShuffleOverhead}
+\]
+Trong đó ShuffleOverhead thường từ 1.3 đến 2.0.
+
+\subsection{Velocity --- Tốc độ}
+\paragraph{Thách thức kỹ thuật:}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Throughput và Latency SLA:} Hệ thống real-time yêu cầu p99 latency < 100ms, throughput hàng triệu events/giây.
+    \item \textbf{Backpressure:} Khi producer nhanh hơn consumer, hệ thống phải có cơ chế (block, drop, hoặc buffer).
+    \item \textbf{Exactly-once semantics:} Đảm bảo mỗi event được xử lý đúng một lần, không mất, không trùng.
+\end{itemize}
+\paragraph{So sánh Batch vs Stream:}
+\begin{center}
+\small
+\begin{tabular}{lll}
+\toprule
+Tiêu chí & Batch & Stream \\
+\midrule
+Latency & Phút--giờ & Milliseconds--giây \\
+Dataset & Toàn bộ (bounded) & Vô hạn (unbounded) \\
+Xử lý & MapReduce / Spark & Spark, Flink, Kafka Streams \\
+State & Stateless & Stateful (windowing, checkpoint) \\
+Fault tolerance & Task retry & Checkpoint + savepoint \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Variety --- Đa dạng}
+\paragraph{Thách thức kỹ thuật:}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Serialization overhead:} JSON lớn hơn Avro 2--3x về dung lượng, parsing chậm hơn 5--10x.
+    \item \textbf{Schema evolution:} Dữ liệu bán cấu trúc (JSON, Avro) thay đổi schema theo thời gian → cần backward/forward compatibility.
+    \item \textbf{File format negotiation:} Chọn sai format tăng storage 10x, query time 100x (CSV vs Parquet).
+\end{itemize}
+
+\subsection{Veracity và 5Vs Mở rộng}
+\begin{itemize}
+    \item \textbf{Veracity:} Chất lượng dữ liệu trong distributed environment. Data quality checks tại ingestion layer (schema validation, null ratio, outlier detection).
+    \item \textbf{Value:} Khả năng trích xuất insight từ raw data qua pipeline thiết kế tốt. Không phải ROI business.
+    \item \textbf{Variability:} Dữ liệu thay đổi tốc độ theo thời gian (traffic Black Friday). Yêu cầu auto-scaling.
+    \item \textbf{Vulnerability:} Bảo mật (encryption at rest/transit, RBAC, masking).
+\end{itemize}
+
+\newpage
+
+% ===================================================================
+\section{Storage Deep Dive}
+% ===================================================================
+
+\subsection{HDFS Architecture}
+\begin{lstlisting}[caption=Kiến trúc HDFS cốt lõi]
+HDFS Cluster:
++-- NameNode (1 Active + 1 Standby)
+|   +-- Quan ly namespace (file system tree)
+|   +-- Luu metadata trong RAM (giới hạn ~200 triệu files)
+|   +-- Khong luu du lieu nguoi dung
++-- DataNode (N nodes)
+|   +-- Luu data blocks tren local filesystem
+|   +-- Gui heartbeat + blockreport đinh ky
+|   +-- Phuc vu read/write request
++-- Secondary NameNode (HA: ZKFC + JournalNode)
+    +-- Checkpoint metadata
+    +-- Khong phai hot standby
+\end{lstlisting}
+
+\paragraph{Rack Awareness:} HDFS sử dụng script để map DataNode vào rack. Replication policy:
+\begin{itemize}
+    \item Replica 1: cùng rack với writer
+    \item Replica 2: rack khác
+    \item Replica 3: cùng rack với replica 2 (node khác)
+\end{itemize}
+
+\subsection{Object Storage (S3/GCS)}
+Khác với HDFS (filesystem có cấu trúc), Object Storage:
+\begin{itemize}
+    \item Lưu object dạng key-value (bucket/key/metadata)
+    \item Không có hierarchy thư mục (flat namespace, '/' chỉ là prefix)
+    \item Mở rộng vô hạn (không giới hạn dung lượng), giá rẻ (\$0.023/GB/tháng)
+    \item Không có data locality --- compute phải pull data qua mạng (network-bound)
+    \item Strong consistency (S3 since 2020)
+\end{itemize}
+
+\subsection{HDFS vs Object Storage}
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+Tiêu chí & HDFS & S3/GCS \\
+\midrule
+Scalability & Hàng trăm PB & Hàng EB (vô hạn) \\
+Chi phí & Trung bình (cần server) & Rẻ (pay-per-use) \\
+Data locality & Có (tính tại chỗ) & Không (pull qua mạng) \\
+Consistency & Strong & Strong (hiện tại) \\
+File limit & Giới hạn NameNode RAM & Vô hạn \\
+Phù hợp & Công việc nặng compute & Lưu trữ lâu dài, data lake \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Partitioning \& Bucketing}
+\paragraph{Partitioning (Hive/Presto):} Chia table theo giá trị một cột (ví dụ: \texttt{date}, \texttt{country}).
+\begin{itemize}
+    \item Physical layout: \texttt{/table/year=2024/month=06/day=11/data.parquet}
+    \item Partition pruning: query lọc theo partition chỉ đọc thư mục tương ứng, bỏ qua hoàn toàn các partition khác.
+    \item Nguy cơ: quá nhiều partition nhỏ (small file problem) --- mỗi partition là một file/directory riêng, gây áp lực metadata.
+\end{itemize}
+
+\paragraph{Bucketing:} Chia data trong partition thành N bucket theo hash.
+\begin{itemize}
+    \item Dùng cho sampling, map-side join (bucket map join).
+    \item Bucket key phải là column xuất hiện trong join condition.
+    \item Số bucket cố định, không thay đổi được (nếu đổi phải rebuild table).
+\end{itemize}
+
+\subsection{Partition Pruning --- Cơ chế}
+Khi query: \texttt{SELECT * FROM sales WHERE date = '2024-06-11'}:
+\begin{enumerate}
+    \item Hive Metastore tra cứu partition metadata.
+    \item Chỉ đọc directory \texttt{date=2024-06-11/}.
+    \item Bỏ qua hoàn toàn các directory khác --- giảm I/O từ 100\% xuống $\frac{1}{365}$ (với 1 năm dữ liệu).
+\end{enumerate}
+\textbf{Kiến thức quan trọng:} Kích thước partition tối ưu là 100MB--1GB. Partition quá nhỏ → small file problem; quá lớn → mất lợi ích pruning.
+
+\newpage
+
+% ===================================================================
+\section{File Formats}
+% ===================================================================
+Chọn file format là một trong những quyết định quan trọng nhất trong Big Data. Sai format có thể tăng gấp 10 lần storage và 100 lần query time.
+
+\subsection{Row vs Columnar Storage}
+\begin{center}
+\small
+\begin{tabular}{lll}
+\toprule
+Đặc điểm & Row-store & Column-store \\
+\midrule
+Cách lưu & Mỗi dòng liên tiếp & Mỗi cột liên tiếp \\
+Phù hợp & OLTP, nhiều cột/query & OLAP, ít cột, aggregation \\
+Nén & Kém (hỗn hợp kiểu) & Tốt (cùng entropy) \\
+Đọc toàn bộ dòng & Nhanh & Chậm (phải merge) \\
+Projection pushdown & Không & Có \\
+Predicate pushdown & Không & Có (min/max skip) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Parquet --- Chi tiết}
+\begin{itemize}
+    \item \textbf{Row Group:} Chứa N dòng, mỗi row group được lưu độc lập (parallel read).
+    \item \textbf{Column Chunk:} Mỗi cột trong row group được lưu riêng.
+    \item \textbf{Page:} Đơn vị nhỏ nhất (8KB--1MB). Gồm 3 loại:
+    \begin{itemize}
+        \item Data Page: giá trị thực tế
+        \item Dictionary Page: từ điển nén (hiệu quả với cardinality thấp)
+        \item Index Page: offset cho phép skip
+    \end{itemize}
+    \item \textbf{Statistics:} Mỗi page/chunk lưu min, max, null count → predicate pushdown.
+    \item \textbf{Encoding:} RLE (Run-Length), Delta, Dictionary --- tự động chọn encoding tối ưu.
+\end{itemize}
+
+\subsection{ORC --- Chi tiết}
+\begin{itemize}
+    \item \textbf{Stripe:} Tương đương Row Group của Parquet (thường 250MB).
+    \item \textbf{Index Data:} Mỗi stripe có index riêng (min/max, positions) → cho phép seek.
+    \item \textbf{Bloom Filter:} ORC hỗ trợ Bloom filter per column để skip data nhanh hơn khi query equality.
+    \item \textbf{ACID support:} ORC là format gốc của Hive ACID (transactional tables).
+\end{itemize}
+
+\subsection{Avro}
+\begin{itemize}
+    \item Row-oriented → phù hợp cho serialization trong Kafka, NiFi, streaming.
+    \item Schema được lưu kèm (self-describing) hoặc trong Schema Registry.
+    \item Hỗ trợ schema evolution: backward (reader đọc writer cũ), forward (reader mới đọc writer cũ), full compatibility.
+    \item Splittable (khi dùng với Hadoop, Avro file được sync marker chia đoạn).
+\end{itemize}
+
+\subsection{So sánh 3 Format chính}
+\begin{center}
+\small
+\begin{tabular}{llll}
+\toprule
+Tiêu chí & Parquet & ORC & Avro \\
+\midrule
+Hướng lưu & Columnar & Columnar & Row \\
+Nén & Rất tốt & Tốt nhất & TB \\
+Schema evolution & TB & TB & Tốt nhất \\
+Predicate pushdown & Tốt & Tốt nhất & Không \\
+Phù hợp & OLAP, Spark & OLAP, Hive & Streaming, Kafka \\
+ACID & Delta/Iceberg & Có sẵn & Không \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Khi nào dùng format nào?}
+\begin{itemize}
+    \item \textbf{Data Lake / OLAP / BI:} Parquet (Spark) hoặc ORC (Hive).
+    \item \textbf{Streaming / Kafka:} Avro (schema evolution, row access).
+    \item \textbf{Archive / Raw ingest:} JSON (prototyping) --- không dùng cho production.
+    \item \textbf{Machine Learning / Feature Store:} Parquet (column access, nén tốt).
+\end{itemize}
+
+\newpage
+
+% ===================================================================
+\section{Processing Frameworks}
+% ===================================================================
+
+\subsection{MapReduce --- Tư tưởng}
+MapReduce gồm 4 phase:
+\begin{enumerate}
+    \item \textbf{Split:} Input chia thành splits (mỗi split = 1 map task).
+    \item \textbf{Map:} $(k_1, v_1) \to list(k_2, v_2)$ --- xử lý song song trên mỗi split.
+    \item \textbf{Shuffle \& Sort:} $(k_2, list(v_2))$ --- toàn bộ output map được sort và chuyển đến reducer dựa trên hash của key. \textbf{Đây là phase đắt nhất.}
+    \item \textbf{Reduce:} $(k_2, list(v_2)) \to list(k_3, v_3)$ --- tổng hợp kết quả.
+\end{enumerate}
+\textbf{Hạn chế:} Mỗi phase ghi xuống disk (HDFS). I/O liên tục → chậm.
+
+\subsection{Spark --- Kiến trúc}
+\paragraph{RDD (Resilient Distributed Dataset):} Collection phân tán, bất biến, có lineage (DAG) cho phép recompute khi mất partition.
+\begin{lstlisting}[caption=RDD Lineage -- fault tolerance]
+rdd1 = sc.textFile("hdfs://log.txt")        # Read
+rdd2 = rdd1.filter(lambda x: "ERROR" in x)  # Narrow dep
+rdd3 = rdd2.map(lambda x: (x.split()[0], 1))# Narrow dep
+rdd4 = rdd3.reduceByKey(lambda a,b: a+b)    # Wide dep (shuffle)
+# Nếu mất partition, Spark dùng lineage graph để recompute
+\end{lstlisting}
+
+\paragraph{Spark Architecture:}
+\begin{lstlisting}[caption=Spark Cluster Components]
+Spark Application:
++-- Driver Program
+|   +-- SparkContext → Cluster Manager
+|   +-- Xây dựng DAG Scheduler
+|   +-- TaskScheduler gửi task lên Executor
++-- Cluster Manager (Standalone / YARN / K8s / Mesos)
+    +-- Executor (N nodes)
+        +-- Cache dữ liệu trong memory/disk
+        +-- Thực thi task (multi-thread)
+        +-- Block Manager quản lý storage
+\end{lstlisting}
+
+\paragraph{Shuffle:} Khi dependencies wide (groupByKey, reduceByKey, join), dữ liệu được shuffle giữa các executor. Shuffle là: (1) ghi map output ra disk, (2) fetch bởi reducer, (3) sort/aggregate. \textbf{Shuffle là operation đắt nhất trong Spark.}
+
+\subsection{Spark Tungsten Execution Engine}
+Tungsten là engine xử lý hiệu năng cao trong Spark 2.x+:
+\begin{itemize}
+    \item \textbf{Off-heap memory:} Quản lý memory trực tiếp (binary format) bằng Java Unsafe, tránh GC overhead.
+    \item \textbf{Cache-aware computation:} Tối ưu cache line utilization (cache-friendly data layout).
+    \item \textbf{Whole-stage code generation (WSCG):} Sinh bytecode tối ưu cho query, loại bỏ virtual function dispatch.
+\end{itemize}
+Kết quả: Spark SQL nhanh hơn 10x so với RDD API cho cùng workload.
+
+\subsection{Catalyst Optimizer}
+Query optimizer của Spark SQL:
+\begin{enumerate}
+    \item \textbf{Analysis:} Resolve column names, kiểm tra type, build Logical Plan.
+    \item \textbf{Logical Optimization:} Predicate pushdown, projection pruning, constant folding, column pruning.
+    \item \textbf{Physical Planning:} Chọn join strategy (BroadcastHashJoin vs SortMergeJoin), generate Physical Plan.
+    \item \textbf{Code Generation:} Tungsten WSCG sinh Java bytecode.
+\end{enumerate}
+
+\subsection{DataFrame vs RDD vs Dataset}
+\begin{center}
+\small
+\begin{tabular}{llll}
+\toprule
+Tiêu chí & RDD & DataFrame & Dataset \\
+\midrule
+Type safety & Có (compile) & Không (runtime) & Có \\
+Schema & Không & Có (Catalyst) & Có \\
+Serialization & Java/Scala & Tungsten & Tungsten \\
+API level & Low & High (SQL) & High + Type \\
+Performance & Chậm & Nhanh & Nhanh \\
+Khi nào dùng & Custom logic & OLAP, ETL & Type-safe DF \\
+\bottomrule
+\end{tabular}
+\end{center}
+\textbf{Kinh nghiệm:} Luôn dùng DataFrame/Dataset API, chỉ dùng RDD khi cần custom partitioner hoặc xử lý dữ liệu phi cấu trúc.
+
+\subsection{In-memory vs MapReduce Disk-based}
+\begin{itemize}
+    \item MapReduce: Mỗi step ghi disk → replication (3x) → I/O overhead lớn.
+    \item Spark: Caching trong memory\newline(\texttt{MEMORY\_ONLY}, \texttt{MEMORY\_AND\_DISK}, \texttt{DISK\_ONLY}). ML nhanh hơn 10--100x.
+    \item Persistence: \texttt{MEMORY\_ONLY} (RAM fit),\newline\texttt{MEMORY\_AND\_DISK} (an toàn),\newline\texttt{DISK\_ONLY} (tránh recompute).
+\end{itemize}
+
+\newpage
+
+% ===================================================================
+\section{Streaming \& Messaging}
+% ===================================================================
+
+\subsection{Apache Kafka --- Kiến trúc}
+\begin{lstlisting}[caption=Kafka Core Concepts]
+Kafka Cluster:
++-- Broker (N servers)
+|   +-- Lưu topic partitions (log segments)
+|   +-- Leader/Follower for HA
++-- Topic (logical stream)
+|   +-- Partition (ordered, immutable sequence)
+|   |   +-- Offset (unique ID per message)
+|   |   +-- Replication (leader + ISR)
+|   +-- Retention policy (time/size-based)
++-- Producer
+|   +-- Ghi vào partition (key → hash partition)
+|   +-- Ack configs: 0 (fire-and-forget), 1 (leader), all (ISR)
+|   +-- Idempotent producer → exactly-once
++-- Consumer
+    +-- Consumer group (1 partition : 1 consumer)
+    +-- Offset commit (auto vs manual)
+    +-- At-least-once / exactly-once semantics
+\end{lstlisting}
+
+\paragraph{Kafka Key Metrics:}
+\begin{itemize}
+    \item \textbf{Throughput:} Hàng triệu msg/giây (100K msg/s per partition với batch size 16KB).
+    \item \textbf{Latency:} p99 < 5ms (end-to-end).
+    \item \textbf{Retention:} Lưu trên disk (không như message queue truyền thống).
+\end{itemize}
+
+\subsection{Consumer Group \& Offset Management}
+Mỗi consumer group có một coordinator broker quản lý offset.
+\begin{itemize}
+    \item \textbf{Auto offset reset:} \texttt{earliest} (đọc từ đầu), \texttt{latest} (chỉ đọc message mới), \texttt{none} (lỗi nếu không có offset).
+    \item \textbf{Exactly-once semantics:} Dùng transactional API + idempotent producer:
+    \begin{lstlisting}[language=Python]
+producer.initTransactions()
+producer.beginTransaction()
+# produce messages
+producer.sendTransactionOffsetsToTransaction(...)
+producer.commitTransaction()
+    \end{lstlisting}
+\end{itemize}
+
+\subsection{Spark Structured Streaming}
+\begin{lstlisting}[language=Python]
+df = spark \
+    .readStream \
+    .format("kafka") \
+    .option("kafka.bootstrap.servers", "localhost:9092") \
+    .option("subscribe", "transactions") \
+    .load()
+
+# Stateless transformation
+filtered = df.filter(df.value.isNotNull())
+
+# Stateful aggregation with watermark
+result = filtered \
+    .groupBy(window("timestamp", "5 minutes"), "user_id") \
+    .agg(sum("amount").alias("total")) \
+    .withWatermark("timestamp", "1 minute")  # late data tolerance
+
+query = result \
+    .writeStream \
+    .outputMode("append") \
+    .format("parquet") \
+    .option("path", "/data/aggregations") \
+    .option("checkpointLocation", "/checkpoints") \
+    .trigger(processingTime="10 seconds") \
+    .start()
+\end{lstlisting}
+
+\paragraph{Output Modes:}
+\begin{itemize}
+    \item \textbf{Append:} Chỉ ghi dòng mới. Yêu cầu watermark.
+    \item \textbf{Update:} Ghi dòng được update (tương tự upsert).
+    \item \textbf{Complete:} Ghi toàn bộ result table (chỉ dùng với aggregation không có watermark).
+\end{itemize}
+
+\paragraph{Micro-batch vs Continuous Processing:}
+\begin{itemize}
+    \item \textbf{Micro-batch (default):} Trigger theo interval (100ms--10s), exactly-once, có thể reprocess.
+    \item \textbf{Continuous:} At-least-once, latency ~1ms, experimental.
+\end{itemize}
+
+\subsection{Apache Flink --- So sánh với Spark Streaming}
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+Tiêu chí & Spark Streaming & Flink \\
+\midrule
+Engine & Micro-batch / Continuous & True streaming \\
+Latency & ~100ms (micro-batch) & ~ms (event-by-event) \\
+State management & Checkpoint to HDFS & RocksDB + checkpoint \\
+Event time support & Watermark (built-in) & Watermark (mature) \\
+Savepoint & Có (stop/resume) & Có (full flexibility) \\
+SQL support & Spark SQL (mature) & Flink SQL (developing) \\
+Use case & ETL, batch+stream unified & Real-time, stateful complex \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Lambda vs Kappa Architecture}
+\begin{itemize}
+    \item \textbf{Lambda:} Batch layer (precise, slow) + Speed layer (approximate, fast) + Serving layer. Phức tạp, code phải duy trì 2 pipeline riêng.
+    \item \textbf{Kappa:} Single streaming pipeline xử lý mọi thứ. Lịch sử = replay từ Kafka. Đơn giản hơn, cần Kafka retention đủ dài.
+\end{itemize}
+Xu hướng hiện tại: \textbf{Kappa} (đơn giản hóa vận hành). Lambda chỉ cần khi có legacy batch jobs không thể chuyển thành stream.
+
+\newpage
+
+% ===================================================================
+\section{Query Engines}
+% ===================================================================
+
+\subsection{Hive Architecture Evolution}
+\begin{itemize}
+    \item \textbf{Hive 1:} MapReduce engine --- mỗi query chạy MR job → chậm (phút).
+    \item \textbf{Hive 2:} Tez engine --- DAG-based, không ghi disk giữa các stage → nhanh hơn 5x.
+    \item \textbf{Hive 3 (LLAP):} Long-lived daemon giữ cache, execution trong memory → query dưới giây.
+\end{itemize}
+
+\subsection{Hive vs Presto/Trino}
+\begin{center}
+\small
+\begin{tabular}{lll}
+\toprule
+Tiêu chí & Hive (LLAP) & Presto / Trino \\
+\midrule
+Engine & Tez / MR / LLAP & MPP \\
+Architecture & Master-Worker & Coordinator-Worker \\
+Optimizer & CBO & CBO (advanced) \\
+File support & Parquet, ORC, Avro, JSON & Parquet, ORC, Avro, JSON \\
+Connectors & Hive Metastore & Hive, MySQL, Kafka, Elastic, MongoDB \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Spark SQL}
+\begin{itemize}
+    \item Reuses Catalyst optimizer + Tungsten execution.
+    \item Không cần Metastore riêng (có thể dùng Hive Metastore hoặc Spark catalog).
+    \item Adaptive Query Execution (AQE) từ Spark 3.0:
+    \begin{itemize}
+        \item Dynamically coalesce shuffle partitions.
+        \item Dynamically switch join strategy (SMJ → BHJ nếu table đủ nhỏ).
+        \item Optimize skew join (split skewed partition).
+    \end{itemize}
+\end{itemize}
+
+\subsection{SQL-on-Hadoop: Khi nào dùng engine nào?}
+\begin{itemize}
+    \item \textbf{ETL heavy (nhiều join, agg lớn):} Hive (Tez/LLAP) --- fault tolerance, xử lý data skew.
+    \item \textbf{Interactive BI (dashboard, ad-hoc):} Presto/Trino --- sub-second latency, nhiều connector.
+    \item \textbf{Machine Learning pipeline:} Spark SQL --- unified engine cho SQL + ML + streaming.
+\end{itemize}
+
+\newpage
+
+% ===================================================================
+\section{Data Pipeline \& Orchestration}
+% ===================================================================
+
+\subsection{ETL vs ELT}
+\begin{center}
+\small
+\begin{tabular}{lll}
+\toprule
+Tiêu chí & ETL & ELT \\
+\midrule
+Thứ tự & Extract → Transform → Load & Extract → Load → Transform \\
+Transform location & Staging server & Target (DW / Data Lake) \\
+Phù hợp & DW truyền thống, có cấu trúc & Data Lake, Cloud DW \\
+Chi phí & Cần server ETL riêng & Dùng compute target \\
+Flexibility & Thấp (schema cố định) & Cao (schema-on-read) \\
+\bottomrule
+\end{tabular}
+\end{center}
+\textbf{Xu hướng:} ELT đang thay thế ETL do Cloud DW có compute rẻ và elastic.
+
+\subsection{Airflow --- Workflow Orchestration}
+\begin{lstlisting}[language=Python]
+from airflow import DAG
+from airflow.providers.apache.spark.operators.spark_submit import SparkSubmitOperator
+from airflow.sensors.filesystem import FileSensor
+from datetime import datetime
+
+default_args = {
+    'owner': 'data_team',
+    'depends_on_past': False,
+    'retries': 2,
+    'retry_delay': timedelta(minutes=5)
+}
+
+with DAG(
+    'daily_etl_pipeline',
+    default_args=default_args,
+    schedule_interval='0 2 * * *',  # 2 AM daily
+    catchup=False
+) as dag:
+    wait_for_data = FileSensor(
+        task_id='wait_for_source_data',
+        filepath='/data/raw/{{ ds }}/_SUCCESS',
+        timeout=3600
+    )
+
+    spark_job = SparkSubmitOperator(
+        task_id='run_spark_etl',
+        application='/opt/app/etl_job.py',
+        conn_id='spark_default',
+        conf={'spark.sql.adaptive.enabled': 'true'},
+        application_args=['--date', '{{ ds }}']
+    )
+
+    notify = BashOperator(
+        task_id='send_notification',
+        bash_command='echo "Pipeline {{ ds }} completed"'
+    )
+
+    wait_for_data >> spark_job >> notify
+\end{lstlisting}
+
+\paragraph{Task Lifecycle:} \texttt{None → Scheduled → Queued}\newline\texttt{\hspace{4em}→ Running → Success/Failed}
+Các loại trigger rule:
+\begin{itemize}
+    \item \texttt{all\_success} (default)
+    \item \texttt{all\_done} (không quan tâm fail/success)
+    \item \texttt{one\_success} / \texttt{one\_failed}
+    \item \texttt{dummy} (dùng để merge branches)
+\end{itemize}
+
+\subsection{Data Lineage}
+Truy vấn nguồn gốc dữ liệu (data lineage) rất quan trọng trong Big Data:
+\begin{itemize}
+    \item \textbf{OpenLineage:} Standard mở cho lineage metadata.
+    \item \textbf{Marquez:} Implementation của OpenLineage.
+    \item \textbf{DataHub:} Metadata platform (lineage + catalog + governance).
+    \item \textbf{Apache Atlas:} Governance và lineage cho Hadoop ecosystem.
+\end{itemize}
+Lineage giúp: debug pipeline, impact analysis (khi thay đổi schema nguồn), compliance (GDPR).
+
+\subsection{Schema Registry}
+Quản lý schema evolution cho Kafka (Avro, Protobuf, JSON Schema):
+\begin{itemize}
+    \item \textbf{Compatibility types:}
+    \begin{itemize}
+        \item BACKWARD: Reader mới đọc được writer cũ (thêm field có default).
+        \item FORWARD: Reader cũ đọc được writer mới (xóa field có default).
+        \item FULL: Cả hai chiều.
+        \item NONE: Không kiểm tra.
+    \end{itemize}
+    \item \textbf{Confluent Schema Registry:} Phổ biến nhất, REST API, integrated với Kafka.
+\end{itemize}
+
+\subsection{Data Catalog}
+Công cụ catalog giúp khám phá và quản lý dữ liệu trong Data Lake:
+\begin{itemize}
+    \item \textbf{AWS Glue Catalog:} Managed, integrated với Hive Metastore.
+    \item \textbf{DataHub:} LinkedIn open-source, search + lineage + governance.
+    \item \textbf{Amundsen:} Lyft open-source, data discovery.
+    \item \textbf{Apache Atlas:} Governance + lineage + classification.
+\end{itemize}
+
+\newpage
+
+% ===================================================================
+\section{Architectural Patterns}
+% ===================================================================
+
+\subsection{Medallion Architecture (Bronze--Silver--Gold)}
+Kiến trúc Data Lake phổ biến (Databricks):
+
+\begin{itemize}
+    \item \textbf{Bronze (Raw):} Dữ liệu thô, giữ nguyên format gốc, append-only. Dùng cho:
+    \begin{itemize}
+        \item Debug (xem dữ liệu gốc khi cần)
+        \item Reproduce (reprocess từ raw khi pipeline thay đổi)
+    \end{itemize}
+    \item \textbf{Silver (Cleansed):} Dữ liệu đã được làm sạch, dedup, validate schema, có quality checks. Dùng cho:
+    \begin{itemize}
+        \item Phân tích khám phá (ad-hoc queries)
+        \item Feature engineering cho ML
+    \end{itemize}
+    \item \textbf{Gold (Aggregated):} Dữ liệu đã tổng hợp, optimized cho BI. Dùng cho:
+    \begin{itemize}
+        \item Dashboard, báo cáo
+        \item ML feature serving
+    \end{itemize}
+\end{itemize}
+
+\textbf{Ví dụ physical layout:}
+\begin{lstlisting}
+/data/bronze/transactions/date=2024-06-11/data.parquet
+/data/silver/transactions/date=2024-06-11/data.parquet
+/data/gold/transactions/daily_summary.parquet
+\end{lstlisting}
+
+\subsection{Lakehouse Architecture}
+Lakehouse = Data Lake (lưu rẻ, đa dạng) + ACID + Schema + Index (tính năng của DW).
+
+\subsubsection{Delta Lake}
+Open-source format bởi Databricks:
+\begin{itemize}
+    \item \textbf{Transaction Log:} File JSON ghi lại mọi thay đổi (add, remove file) → ACID trên Data Lake.
+    \item \textbf{Time Travel:} \texttt{SELECT * FROM table TIMESTAMP AS OF '2024-01-01'}.
+    \item \textbf{Schema enforcement:} Tự động kiểm tra schema khi write (reject nếu không khớp).
+    \item \textbf{Schema evolution:} Cho phép thêm column tự động.
+    \item \textbf{Compaction (OPTIMIZE):} Gộp small files → lớn hơn.
+    \item \textbf{Z-order clustering:} Tối ưu data layout cho multi-column filter.
+\end{itemize}
+
+\subsubsection{Apache Iceberg}
+Open-source bởi Netflix:
+\begin{itemize}
+    \item \textbf{Snapshot isolation:} Mỗi snapshot là một version của table.
+    \item \textbf{Partition evolution:} Partition có thể thay đổi mà không cần rewrite table (Delta không làm được).
+    \item \textbf{Hidden partitioning:} User không cần biết partition column, engine tự động pruning.
+    \item \textbf{Multi-engine support:} Spark, Flink, Trino, Hive, Impala.
+\end{itemize}
+
+\subsubsection{Apache Hudi}
+Open-source bởi Uber:
+\begin{itemize}
+    \item \textbf{Copy-on-Write vs Merge-on-Read:} COW (write-amplification), MOR (read-amplification).
+    \item \textbf{Upsert / Incremental pull:} Mạnh nhất trong 3 format về incremental processing.
+    \item \textbf{Optimized for CDC:} Change Data Capture từ database.
+\end{itemize}
+
+\subsubsection{So sánh Delta Lake vs Iceberg vs Hudi}
+\begin{center}
+\footnotesize
+\begin{tabular}{llll}
+\toprule
+Tiêu chí & Delta Lake & Apache Iceberg & Apache Hudi \\
+\midrule
+ACID & Transaction log & Snapshot isolation & Timeline \\
+Time travel & Có & Có & Có \\
+Schema evolution & Tốt & Tốt & Tốt \\
+Partition evolution & Không & Có & Có \\
+Upsert & Merge (SQL) & Merge (SQL) & Native (COW/MOR) \\
+Multi-engine & Spark, Trino & Spark, Flink, Trino, Hive & Spark, Flink, Trino, Hive \\
+Incremental pull & Có & Có & Tốt nhất \\
+Ecosystem & Databricks-heavy & Open (multi-cloud) & Uber-origin \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Data Mesh}
+Pattern tổ chức dữ liệu theo hướng domain-driven:
+\begin{itemize}
+    \item \textbf{Domain Ownership:} Mỗi domain tự quản lý data product của mình.
+    \item \textbf{Data as a Product:} Dữ liệu đóng gói (schema, SLA, docs, monitoring).
+    \item \textbf{Self-serve Platform:} Infrastructure chung cho các domain (pipeline tool, catalog, storage).
+    \item \textbf{Federated Governance:} Global rules + local autonomy.
+\end{itemize}
+\textbf{Khi nào dùng:} Tổ chức lớn (5+ data teams), nhiều domain, dữ liệu phân tán.
+\textbf{Khi nào không:} Startup nhỏ, 1--2 team → quá overhead.
+
+\newpage
+
+% ===================================================================
+\section{Database Landscape Engineering}
+% ===================================================================
+
+\subsection{Row-store vs Column-store Internals}
+\begin{itemize}
+    \item \textbf{Row-store (PostgreSQL, MySQL):} Dữ liệu lưu tuple-by-tuple. Phù hợp OLTP (nhiều insert/update, full row access).
+    \item \textbf{Column-store (ClickHouse, Redshift):} Dữ liệu lưu column-by-column. Phù hợp OLAP (aggregation, few columns). Compression ratio 5--10x so với row-store.
+\end{itemize}
+
+\subsection{Index Types trong Big Data}
+\begin{itemize}
+    \item \textbf{B-tree:} Mọi RDBMS (PostgreSQL, MySQL, Oracle). Cân bằng ghi/đọc. O(log N) lookup.
+    \item \textbf{Bitmap Index:} Cho column cardinality thấp (gender, status). Rất nhanh cho query: \texttt{SELECT COUNT(*) WHERE status = 'active'}. Dùng trong Oracle, Druid.
+    \item \textbf{LSM-tree:} Dùng trong Cassandra, HBase, RocksDB. Ghi nhanh (append-only memtable → SSTable flush), đọc chậm hơn B-tree (phải merge nhiều SSTable).
+\end{itemize}
+
+\subsection{Compression Techniques}
+\begin{itemize}
+    \item \textbf{Snappy:} Tốc độ cao, ratio TB (2:1). Mặc định của Hadoop/Spark.
+    \item \textbf{Gzip:} Ratio tốt (3--5:1), chậm hơn (CPU-bound).
+    \item \textbf{Zstd (Zstandard):} Snappy-level speed, gzip-level ratio. Được khuyến nghị cho Spark 3+.
+    \item \textbf{LZ4:} Nhanh nhất, ratio thấp. Dùng cho Kafka log compaction.
+\end{itemize}
+
+\subsection{NoSQL Categories}
+\begin{center}
+\small
+\begin{tabular}{llll}
+\toprule
+Loại & Ví dụ & Data model & Use case \\
+\midrule
+Wide-column & Cassandra, HBase, Bigtable & Column family & Time-series, IoT \\
+Document & MongoDB, Couchbase & JSON doc & CMS, catalog \\
+Key-value & Redis, DynamoDB, RocksDB & Key$\to$value & Cache, session \\
+Graph & Neo4j, JanusGraph & Node-edge-graph & Social, recommendation \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Khi nào chọn NoSQL?}
+\begin{itemize}
+    \item \textbf{Wide-column:} Cần write throughput cực cao, time-series data.
+    \item \textbf{Document:} Schema linh hoạt, cần full-text search.
+    \item \textbf{Key-value:} Cache, real-time lookup, session store.
+    \item \textbf{Graph:} Relationship-heavy queries (friend-of-friend, recommendation).
+\end{itemize}
+\textbf{Lưu ý:} NoSQL hi sinh consistency hoặc query capability để đổi lấy scale. Chỉ dùng khi thực sự cần.
+
+\newpage
+
+% ===================================================================
+\section{Cloud \& Infrastructure}
+% ===================================================================
+
+\subsection{On-premise vs Public Cloud}
+\begin{center}
+\small
+\begin{tabular}{lll}
+\toprule
+Tiêu chí & On-premise & Public Cloud \\
+\midrule
+Capital cost & CapEx cao (mua server) & OpEx (pay-as-you-go) \\
+Scalability & Cố định (mua thêm lâu) & Elastic (auto-scaling) \\
+Maintenance & Team infra riêng & Provider quản lý \\
+Security & Toàn quyền kiểm soát & Shared responsibility \\
+Vendor lock-in & Thấp & Cao \\
+Phù hợp & Workload ổn định & Workload biến động \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Managed Big Data Services}
+\begin{itemize}
+    \item \textbf{AWS:} EMR, Redshift, Athena, Glue, Kinesis, MSK.
+    \item \textbf{GCP:} Dataproc, BigQuery, Dataflow (Flink/Beam), Pub/Sub, Composer (Airflow).
+    \item \textbf{Azure:} HDInsight, Synapse, Data Factory, Event Hubs.
+\end{itemize}
+
+\subsection{Docker/Kubernetes cho Big Data}
+\begin{itemize}
+    \item \textbf{Docker:} Container hóa Spark jobs → tái sử dụng, dependency isolation.
+    \item \textbf{Kubernetes:} Spark 3+ supports native K8s (resource manager thay thế YARN).
+    \begin{itemize}
+        \item Dynamic allocation (Scale executors dựa trên workload).
+        \item Resource isolation (CPU/memory guarantees).
+        \item Multi-tenancy (nhiều team dùng chung cluster).
+    \end{itemize}
+\end{itemize}
+
+\subsection{Resource Management}
+\begin{itemize}
+    \item \textbf{YARN (Hadoop):} ResourceManager + NodeManager. Container, cũ, nặng.
+    \item \textbf{Kubernetes:} Spark Operator quản lý driver/executor pod. Tích hợp Prometheus.
+    \item \textbf{Standalone (Spark):} Master + Worker. Đơn giản nhất, dùng cho dev/test.
+\end{itemize}
+
+\subsection{Tuning Spark trên Cloud}
+\begin{itemize}
+    \item \textbf{Executor cores/memory:} \texttt{spark.executor.cores=4}, \\
+          \texttt{spark.executor.memory=8g}. Công thức: $(num\_cores - 1) \times 2g$ cho overhead.
+    \item \textbf{Shuffle partitions:} \texttt{spark.sql.shuffle.partitions} = $executors \times cores \times 2$ (hoặc để AQE tự động).
+    \item \textbf{S3 access:} Dùng S3A connector, \texttt{spark.hadoop.fs.s3a.max.total.tasks} \\
+          = \texttt{100} cho parallel read.
+\end{itemize}
+
+\newpage
+
+% ===================================================================
+\section{Tổng kết}
+% ===================================================================
+Tài liệu này tổng hợp toàn bộ kiến thức nền tảng Big Data Engineering dưới góc nhìn Công nghệ Thông tin. 
+
+\subsection{Bản đồ tri thức tổng thể}
+\begin{lstlisting}[caption=Big Data Engineering Knowledge Map]
+Big Data Engineering
++-- Nen tang
+|   +-- Distributed Systems (CAP, Quorum, Sharding)
+|   +-- 3Vs engineering (Volume, Velocity, Variety)
++-- Storage
+|   +-- HDFS (NameNode, DataNode, Rack awareness)
+|   +-- Object Storage (S3/GCS vs HDFS)
+|   +-- Partitioning & Bucketing
+|   +-- File Formats (Parquet, ORC, Avro)
++-- Xu ly
+|   +-- Batch (MapReduce -> Spark)
+|   |   +-- RDD / DataFrame / Dataset
+|   |   +-- Catalyst Optimizer + Tungsten
+|   |   +-- Shuffle optimization
+|   +-- Stream (Kafka, Spark Streaming, Flink)
+|       +-- Lambda vs Kappa
+|       +-- Exactly-once semantics
++-- Truy van
+|   +-- Hive (Tez/LLAP)
+|   +-- Presto/Trino (MPP)
+|   +-- Spark SQL (AQE)
++-- Pipeline & Governance
+|   +-- Airflow (DAG orchestration)
+|   +-- Data Lineage (OpenLineage)
+|   +-- Schema Registry
+|   +-- Data Catalog
++-- Kien truc
+    +-- Medallion (Bronze-Silver-Gold)
+    +-- Lakehouse (Delta/Iceberg/Hudi)
+    +-- Lambda vs Kappa
+    +-- Data Mesh
+\end{lstlisting}
+
+\subsection{Luồng tư duy thiết kế hệ thống}
+Khi đứng trước bài toán Big Data, kỹ sư cần trả lời theo thứ tự:
+\begin{enumerate}
+    \item \textbf{Dữ liệu đến với tốc độ nào?} → Batch vs Stream.
+    \item \textbf{Định dạng dữ liệu?} → Structured → DW/SQL; Semi/unstructured → Data Lake.
+    \item \textbf{Volume bao nhiêu?} → < 1TB: single-node; > 1TB: distributed.
+    \item \textbf{Nhu cầu truy vấn?} → BI interactive → Presto; ETL heavy → Spark/Hive.
+    \item \textbf{ACID có cần không?} → Có: Lakehouse (Delta/Iceberg); Không: Data Lake thường.
+    \item \textbf{On-premise hay Cloud?} → Cloud mặc định, on-premise khi có compliance bắt buộc.
+\end{enumerate}
+
+\subsection{Tài liệu tham khảo}
+\begin{itemize}
+    \item "Designing Data-Intensive Applications" --- Martin Kleppmann
+    \item "Learning Spark" --- Databricks
+    \item "Streaming Systems" --- Akidau, Chernyak, Lax
+    \item Apache Spark Documentation: \url{https://spark.apache.org/docs/latest/}
+    \item Delta Lake Documentation: \url{https://docs.delta.io/latest/}
+    \item Apache Iceberg Specification: \url{https://iceberg.apache.org/spec/}
+    \item Apache Kafka Docs: \url{https://kafka.apache.org/documentation/}
+    \item Presto/Trino Docs: \url{https://trino.io/docs/current/}
+\end{itemize}
+
+\end{document}

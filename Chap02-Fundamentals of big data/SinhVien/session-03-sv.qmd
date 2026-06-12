@@ -1,0 +1,184 @@
+---
+title: "Buổi 03 — Quy trình xử lý & Hệ sinh thái Big Data (Sinh viên)"
+subtitle: "Big Data"
+author: "Sinh viên"
+date: today
+lang: vi
+format:
+  html:
+    toc: true
+    number-sections: true
+    colorlinks: true
+  pdf:
+    documentclass: article
+    papersize: a4
+    toc: true
+    number-sections: true
+    colorlinks: true
+---
+
+# Phần 1: Thông tin chung
+
+**Mục tiêu học tập:**
+
+1. (CLO2) Giải thích và phân biệt được sự khác nhau giữa hai dạng xử lý dữ liệu chính: Batch Processing (Xử lý theo lô) và Stream Processing (Xử lý dòng/Thời gian thực) bằng ví dụ thực tế trong doanh nghiệp.
+2. (CLO2) Nhận diện và nêu được vai trò cốt lõi của các thành phần trong hệ sinh thái Hadoop (HDFS, YARN, MapReduce) và nền tảng Apache Spark.
+3. (CLO2) Trình bày được các bước cơ bản trong một đường ống dữ liệu lớn (Big Data Pipeline): Ingestion, Storage, Processing, Analysis.
+4. (CLO2) Khởi động được môi trường thực hành ảo hóa cơ bản bằng Docker thay vì VirtualBox truyền thống để sẵn sàng cho các buổi lab tiếp theo.
+
+**Thời gian tự học ước tính:** ~3 giờ
+
+**Hình thức kiểm tra trên lớp:** Trắc nghiệm nhanh (Quiz) 10 phút đầu giờ nhận diện các khái niệm lý thuyết + Demo chạy thử câu lệnh Docker Compose kiểm tra trạng thái môi trường Hadoop stack.
+
+# Phần 2: Cấu trúc tri thức cốt lõi
+
+```text
+Quy trình xử lý & Hệ sinh thái Big Data
+├── Kiến thức phụ trợ: Client-Server & Hệ sinh thái phần mềm  ⭐
+├── Phương pháp xử lý dữ liệu lớn  ⭐⭐⭐
+│   ├── Batch Processing (Xử lý theo lô)  ⭐⭐⭐
+│   └── Stream Processing (Xử lý dòng/thời gian thực)  ⭐⭐⭐
+├── Hạ tầng lưu trữ & Xử lý: On-Premises vs. Cloud  ⭐⭐
+│   ├── So sánh On-premises & Public Cloud  ⭐⭐
+│   └── Các mô hình dịch vụ (IaaS, PaaS, SaaS)  ⭐
+├── Tổng quan Hệ sinh thái Hadoop & Spark  ⭐⭐⭐
+│   ├── Apache Hadoop (HDFS, YARN, MapReduce)  ⭐⭐⭐
+│   └── Apache Spark (In-memory Computing)  ⭐⭐⭐
+└── Đường ống dữ liệu (Big Data Pipeline)  ⭐⭐⭐
+    ├── Thu thập dữ liệu (Ingestion)  ⭐⭐⭐
+    ├── Lưu trữ dữ liệu (Storage)  ⭐⭐⭐
+    ├── Xử lý dữ liệu (Processing)  ⭐⭐⭐
+    └── Trực quan & Phân tích (Analyze/Visualize)  ⭐⭐
+```
+
+⭐⭐⭐ Chắc chắn kiểm tra · ⭐⭐ Có thể xuất hiện · ⭐ Tham khảo thêm
+
+# Phần 3: Hướng dẫn tự học chi tiết
+
+Hãy đi tuần tự qua từng bước tự học. Mỗi chủ đề cốt lõi đều được cung cấp một chuỗi prompt 5 bước để tự học hiệu quả cùng AI.
+
+---
+
+**CHỦ ĐỀ 1: Batch Processing (Xử lý theo lô) vs. Stream Processing (Xử lý dòng)** ⭐⭐⭐
+
+1. **Bước 1 — Hình dung ban đầu (Định nghĩa & Ẩn dụ)**
+
+   - Xem video: *Batch vs Stream Processing* (link ở Phần 4).
+   - Prompt 1: *"Hãy giải thích sự khác biệt giữa Batch Processing và Stream Processing bằng ẩn dụ về cách một doanh nghiệp thu thập tiền bán hàng: gom tiền cả ngày rồi gửi ngân hàng vào tối muộn (Batch) so với việc tiền chạy trực tiếp vào tài khoản ngay khi khách quét mã QR (Stream). Tôi là sinh viên kinh tế chưa học code."*
+
+2. **Bước 2 — Đào sâu bản chất & Khởi nguồn**
+
+   - Prompt 2: *"Tại sao người ta không thiết kế toàn bộ hệ thống xử lý dữ liệu dạng Stream (thời gian thực) để luôn có thông tin mới nhất? Xử lý dạng Batch có những ưu điểm kỹ thuật và chi phí gì khiến nó vẫn là lựa chọn hàng đầu cho các báo cáo tài chính cuối tháng?"*
+
+3. **Bước 3 — Ứng dụng & Thực tế (bối cảnh Việt Nam)**
+
+   - Prompt 3: *"Cho tôi 2 ví dụ thực tế về các doanh nghiệp Việt Nam sử dụng song song cả Batch và Stream Processing. Ví dụ: Tại sao ví điện tử MoMo cần Stream Processing để phát hiện gian lận giao dịch trong khi lại dùng Batch Processing để đối soát doanh thu với đối tác vào cuối ngày?"*
+
+4. **Bước 4 — Giới hạn & Điểm mù** ← **BẮT BUỘC — KHÔNG BỎ QUA**
+
+   - Prompt 4: *"Điểm yếu chí mạng của Stream Processing là gì khi hệ thống gặp sự cố mạng (mất gói tin, dữ liệu đến sai thứ tự)? Hãy đưa ra một tình huống kinh doanh cụ thể mà việc cố tình sử dụng Stream Processing thay vì Batch Processing dẫn đến sai lệch số liệu và thiệt hại tài chính."*
+
+5. **Bước 5 — Thực hành & Tự kiểm tra (AI làm giám khảo)**
+
+   - Prompt 5: *"Hãy đóng vai là Trưởng phòng Dữ liệu của một công ty Logistics tại Việt Nam. Đưa ra cho tôi một tình huống ngắn về dòng dữ liệu vận đơn của công ty và ĐỐ TÔI phân biệt việc xử lý định vị xe tải vs. tính toán lương thưởng tài xế cuối tháng nên dùng Batch hay Stream. Chờ tôi trả lời rồi nhận xét."*
+
+---
+
+**CHỦ ĐỀ 2: Tổng quan Hệ sinh thái Hadoop & Spark** ⭐⭐⭐
+
+1. **Bước 1 — Hình dung ban đầu (Định nghĩa & Ẩn dụ)**
+
+   - Xem video: *What is Apache Hadoop* và *What is Apache Spark* (link ở Phần 4).
+   - Prompt 1: *"Hãy giải thích vai trò của 3 thành phần chính trong Hadoop (HDFS, YARN, MapReduce) bằng một ẩn dụ đời thường về một nhà máy sản xuất bánh kẹo: HDFS là nhà kho, YARN là người điều phối máy móc và nhân công, MapReduce là quy trình chia việc cho từng nhóm công nhân thực hiện. Đồng thời giải thích Spark giống như một nhà máy cải tiến làm việc trực tiếp trên bàn lắp ráp (in-memory) nhanh hơn như thế nào."*
+
+2. **Bước 2 — Đào sâu bản chất & Khởi nguồn**
+
+   - Prompt 2: *"Tại sao Apache Spark lại ra đời và nhanh chóng thay thế MapReduce trong nhiều tác vụ tính toán dữ liệu lớn? Cơ chế lưu trữ kết quả trung gian trong RAM (in-memory) của Spark mang lại lợi thế tốc độ như thế nào so với việc ghi kết quả xuống ổ đĩa cứng của MapReduce?"*
+
+3. **Bước 3 — Ứng dụng & Thực tế (bối cảnh Việt Nam)**
+
+   - Prompt 3: *"Hãy cho tôi biết các doanh nghiệp viễn thông lớn ở Việt Nam (như Viettel, Vinaphone) sử dụng Hadoop và Spark như thế nào trong việc quản lý dữ liệu cước gọi hàng ngày và phân tích hành vi khách hàng để gợi ý gói cước phù hợp?"*
+
+4. **Bước 4 — Giới hạn & Điểm mù** ← **BẮT BUỘC — KHÔNG BỎ QUA**
+
+   - Prompt 4: *"Spark xử lý dữ liệu trên RAM nên rất nhanh, nhưng điểm yếu chí mạng của nó khi RAM bị tràn (Out of Memory - OOM) là gì? Hãy đưa ra một tình huống thực tế mà một doanh nghiệp dùng Spark bị đội chi phí phần cứng khổng lồ và giải thích tại sao khi đó Hadoop MapReduce truyền thống lại an toàn hơn."*
+
+5. **Bước 5 — Thực hành & Tự kiểm tra (AI làm giám khảo)**
+
+   - Prompt 5: *"Đóng vai một chuyên gia hệ thống, hãy đưa ra một tình huống doanh nghiệp cần xử lý phân tích dữ liệu lớn nhưng có ngân sách phần cứng hạn chế và độ trễ không cần quá nhanh. ĐỐ TÔI nên tư vấn họ dùng Hadoop MapReduce hay Apache Spark để tiết kiệm và hiệu quả. Chờ tôi trả lời rồi nhận xét."*
+
+---
+
+**CHỦ ĐỀ 3: Đường ống dữ liệu (Big Data Pipeline)** ⭐⭐⭐
+
+1. **Bước 1 — Hình dung ban đầu (Định nghĩa & Ẩn dụ)**
+
+   - Xem video: *Data Pipeline Explained* (link ở Phần 4).
+   - Prompt 1: *"Hãy giải thích 4 bước trong Big Data Pipeline (Ingestion -> Storage -> Processing -> Analysis) bằng hình ảnh hệ thống lọc nước sạch từ nguồn nước sông cho đến khi nước chảy vào vòi của từng hộ gia đình để uống."*
+
+2. **Bước 2 — Đào sâu bản chất & Khởi nguồn**
+
+   - Prompt 2: *"Tại sao một hệ thống dữ liệu lớn bắt buộc phải xây dựng đường ống tự động (Pipeline) thay vì việc con người thực hiện xuất file excel rồi nạp thủ công vào các hệ thống lưu trữ? Điểm nghẽn lớn nhất thường xảy ra ở giai đoạn nào khi quy mô dữ liệu tăng gấp 100 lần?"*
+
+3. **Bước 3 — Ứng dụng & Thực tế (bối cảnh Việt Nam)**
+
+   - Prompt 3: *"Hãy mô tả một đường ống dữ liệu thực tế của một trang thương mại điện tử như Tiki từ lúc khách hàng bấm click xem sản phẩm (Ingestion bằng Kafka), lưu trữ vào hồ dữ liệu (Storage bằng HDFS/S3), xử lý thống kê (Processing bằng Spark) đến khi hiển thị biểu đồ doanh thu trên Dashboard (Analysis bằng PowerBI)."*
+
+4. **Bước 4 — Giới hạn & Điểm mù** ← **BẮT BUỘC — KHÔNG BỎ QUA**
+
+   - Prompt 4: *"Điều gì xảy ra với cả đường ống dữ liệu nếu cấu trúc dữ liệu đầu vào đột ngột thay đổi (ví dụ: app thay đổi định dạng ngày tháng từ DD/MM/YYYY sang YYYY-MM-DD)? Khái niệm 'Data Pipeline Failure' là gì và làm thế nào để doanh nghiệp ngăn chặn việc dữ liệu lỗi làm hỏng toàn bộ báo cáo phân tích?"*
+
+5. **Bước 5 — Thực hành & Tự kiểm tra (AI làm giám khảo)**
+
+   - Prompt 5: *"Hãy đóng vai Kiến trúc sư Dữ liệu trưởng của một ứng dụng gọi xe. Hãy đưa ra một bài toán ngắn về sự cố dữ liệu không đồng nhất ở đầu vào và ĐỐ TÔI xác định lỗi này sẽ phá vỡ giai đoạn nào trong đường ống dữ liệu và giải pháp khắc phục là gì. Chờ tôi trả lời rồi đánh giá."*
+
+# Phần 4: Tài nguyên học tập chi tiết
+
+**Phương pháp xử lý dữ liệu (Batch vs Stream):**
+
+- [https://www.youtube.com/watch?v=yOKW-L596Zk](https://www.youtube.com/watch?v=yOKW-L596Zk) — Batch vs Stream Processing (IBM Technology)
+
+**Hệ sinh thái Hadoop:**
+
+- [https://www.youtube.com/watch?v=1iY1mnjdv8k](https://www.youtube.com/watch?v=1iY1mnjdv8k) — What is Apache Hadoop? (IBM Technology)
+
+**Nền tảng Apache Spark:**
+
+- [https://www.youtube.com/watch?v=g2v0tVnI0c0](https://www.youtube.com/watch?v=g2v0tVnI0c0) — What is Apache Spark? (IBM Technology)
+
+**Đường ống dữ liệu (Big Data Pipeline):**
+
+- [https://www.youtube.com/watch?v=mD_t9f1G6d8](https://www.youtube.com/watch?v=mD_t9f1G6d8) — What is a Data Pipeline? (IBM Technology)
+
+# Phần 5: Bài tập thực hành nhỏ với AI
+
+Hãy sao chép các prompt dưới đây, thực hiện hội thoại cùng AI và lưu lại nội dung làm bài.
+
+**Prompt 1 — Phân loại & Áp dụng kiến thức (Xử lý dữ liệu):**
+
+> "Tôi đang học môn Big Data. Hãy đóng vai một chuyên gia, đưa ra một bài toán phân tích hành vi người dùng trên website của một ngân hàng số tại Việt Nam. Ngân hàng này có 3 loại dữ liệu: (1) lịch sử giao dịch chuyển khoản chuyển khoản qua tài khoản, (2) lịch sử log nhấn chuột của người dùng trên ứng dụng điện thoại theo thời gian thực, và (3) báo cáo kiểm toán tuân thủ định kỳ của ngân hàng trung ương. Hãy thách thức tôi xác định loại dữ liệu nào cần xử lý dạng Batch, loại nào cần dạng Stream và giải thích lý do kinh tế/vận hành."
+
+**Prompt 2 — Thiết kế kiến trúc (Hệ sinh thái Hadoop & Spark):**
+
+> "Đóng vai là chuyên gia hệ thống, hãy đưa ra một tình huống: một chuỗi cửa hàng bán lẻ thời trang có 100 chi nhánh muốn tối ưu hóa tồn kho. Họ có lượng dữ liệu giao dịch 10 năm qua (quy mô 5TB) cần phân tích xu hướng dài hạn, đồng thời họ cũng muốn cập nhật nhanh số lượng tồn kho thực tế mỗi khi có giao dịch bán hàng để kịp thời điều chuyển hàng giữa các cửa hàng lân cận. Hãy ĐỐ TÔI lựa chọn sử dụng Hadoop hay Spark cho từng bài toán cụ thể này và giải thích tại sao."
+
+**Prompt 3 — Phản biện & Giới hạn (Đường ống dữ liệu):**
+
+> "Tôi vừa học xong quy trình xây dựng đường ống dữ liệu Big Data Pipeline. Hãy đóng vai một giám đốc tài chính (CFO) khó tính và đặt câu hỏi phản biện tôi: 'Tại sao công ty chúng ta phải bỏ ra một khoản ngân sách lớn để xây dựng và duy trì một Big Data Pipeline tự động phức tạp, trong khi phòng phân tích hiện tại vẫn xuất file CSV từ database giao dịch rồi vẽ biểu đồ Excel rất tốt? Hãy chỉ ra rủi ro vận hành và chi phí nếu chúng ta giữ cách làm cũ khi quy mô công ty tăng gấp 10 lần.' Chờ tôi trả lời và nhận xét."
+
+# Phần 6: Bộ câu hỏi tự kiểm tra
+
+Sau khi hoàn thành tự học, hãy tự trả lời các câu hỏi sau để đánh giá độ hiểu của mình trước khi lên lớp:
+
+1. So sánh sự khác nhau căn bản giữa Batch Processing và Stream Processing về: Tốc độ phản hồi, chi phí phần cứng, và ví dụ ứng dụng điển hình trong thương mại điện tử. *(R/U)*
+2. Giải thích chức năng của HDFS, YARN, MapReduce trong cụm Hadoop. Tại sao Spark được coi là sự tiến hóa vượt bậc so với MapReduce? *(R/U)*
+3. Hãy mô tả một đường ống dữ liệu (Big Data Pipeline) từ đầu đến cuối cho ứng dụng xem video trực tuyến (như Netflix hay FPT Play) khi thu thập và phân tích dữ liệu hành vi xem phim của người dùng để gợi ý phim mới. *(Ap)*
+4. Nếu một doanh nghiệp bán lẻ nhỏ ở Việt Nam chỉ có khoảng 10.000 khách hàng hoạt động tháng, họ có cần triển khai cụm Hadoop/Spark tự dựng không? Giải pháp thay thế tối ưu nhất về mặt chi phí và vận hành cho họ là gì? *(Ap)*
+5. Trong các mô hình dịch vụ Cloud (IaaS, PaaS, SaaS), mô hình nào giúp doanh nghiệp tự chủ nhất về mặt cấu hình tối ưu hiệu năng xử lý Big Data, và mô hình nào giúp doanh nghiệp tối thiểu hóa công sức quản trị hệ thống? Phân tích trade-off giữa chúng. *(An/Ev)*
+
+# Phần 7: Yêu cầu ghi chép và nộp bài
+
+- **Ghi chép tự học**: Viết câu trả lời ngắn gọn cho 5 câu hỏi tự kiểm tra ở Phần 6 vào file ghi chép của bạn.
+- **Hội thoại AI**: Chụp màn hình hoặc sao chép nội dung hội thoại với AI ở Phần 5 (tối thiểu là các câu trả lời của bạn và đánh giá của AI).
+- **Thực hành chuẩn bị**: Thực hiện cài đặt công cụ Docker Desktop trên máy tính cá nhân của bạn (sẽ có hướng dẫn ở phần Lab 3) và chạy thử lệnh `docker --version` để xác nhận đã cài đặt thành công.
+- **Nộp bài**: Đóng gói các nội dung trên thành một thư mục/file duy nhất và nộp lên cổng thông tin học tập trước giờ học 24 tiếng.

@@ -1,0 +1,215 @@
+---
+title: "Quản lý tài nguyên YARN & Tính toán MapReduce"
+subtitle: "Buổi 05 — Big Data"
+author: "Giảng viên"
+lang: vi
+format:
+  revealjs:
+    theme: moon
+    slide-number: true
+    transition: fade
+    footer: "Big Data · Buổi 05"
+    smaller: true
+    scrollable: false
+  pdf:
+    documentclass: beamer
+    classoption: aspectratio=169
+    theme: Madrid
+    colortheme: seahorse
+    fontsize: 10pt
+    toc: false
+    slide-level: 2
+  docx:
+    toc: false
+---
+
+## Mục tiêu bài học
+
+Sau buổi học này, sinh viên có thể:
+
+1. **Giải thích** được cấu trúc và vai trò của các thành phần trong hệ điều phối tài nguyên YARN (ResourceManager, NodeManager, ApplicationMaster, Container).
+2. **Trình bày** được luồng xử lý dữ liệu của mô hình MapReduce qua các bước Map, Shuffle & Sort, và Reduce.
+3. **Phân tích** được log thực thi để nhận biết tiến độ chạy job và chẩn đoán lỗi cơ bản.
+4. **Áp dụng** tư duy lập trình hàm (map, filter) để giải quyết các bài toán phân tích kinh doanh cơ bản.
+
+> **Hình thức kiểm tra buổi này:** Vẽ sơ đồ dòng chạy của một job MapReduce trên YARN + Giải thích log execution trực tiếp trên lớp.
+
+---
+
+## Bản đồ kiến thức
+
+```text
+Quản lý tài nguyên YARN & Tính toán MapReduce
+├── Kiến trúc quản lý tài nguyên YARN                      ⭐⭐⭐
+│   ├── ResourceManager (Bộ điều phối cụm)                ⭐⭐⭐
+│   ├── NodeManager (Quản lý tại máy trạm)                ⭐⭐⭐
+│   ├── ApplicationMaster (Quản lý ứng dụng)              ⭐⭐⭐
+│   └── Container (Tài nguyên ảo cấp phát)                ⭐⭐⭐
+├── Mô hình tính toán MapReduce                            ⭐⭐⭐
+│   ├── Giai đoạn Map (Ánh xạ / Tách việc)                ⭐⭐⭐
+│   ├── Giai đoạn Shuffle & Sort (Trộn dữ liệu)           ⭐⭐⭐
+│   └── Giai đoạn Reduce (Rút gọn / Tổng hợp)             ⭐⭐⭐
+└── Ứng dụng thực tế & Đọc log execution                   ⭐⭐
+    ├── Bài toán kinh điển Word Count                     ⭐⭐
+    └── Đọc log chạy job trên YARN                        ⭐⭐
+```
+
+⭐⭐⭐ Chắc chắn kiểm tra · ⭐⭐ Có thể xuất hiện · ⭐ Tham khảo thêm
+
+---
+
+## YARN là gì? (Yet Another Resource Negotiator)
+
+**YARN:** Là hệ điều hành của cụm Hadoop, chịu trách nhiệm quản lý, điều phối tài nguyên (RAM, CPU) và lập lịch chạy cho các ứng dụng tính toán phân tán.
+
+**Tại sao cần YARN?**
+
+- Tránh việc tranh chấp tài nguyên giữa nhiều ứng dụng chạy song song trên cụm.
+- Cho phép nhiều nền tảng tính toán khác nhau (MapReduce, Spark, Flink) cùng chia sẻ một cụm phần cứng vật lý duy nhất.
+
+---
+
+## Thành phần kiến trúc YARN
+
+**ResourceManager (Master Daemon):**
+
+- Bộ não quản lý tài nguyên toàn cụm máy chủ. Quyết định máy nào được chạy việc gì, phân bổ bao nhiêu RAM/CPU.
+
+**NodeManager (Slave Daemon):**
+
+- Chạy trên từng máy trạm (Worker node). Giám sát lượng RAM/CPU thực tế của máy đó và báo cáo về ResourceManager.
+
+**ApplicationMaster (Đại diện ứng dụng):**
+
+- Mỗi khi có một ứng dụng chạy (ví dụ: một job Spark), YARN sinh ra một ApplicationMaster riêng biệt để quản lý, đòi tài nguyên từ ResourceManager và theo dõi tiến độ của ứng dụng đó.
+
+**Container:**
+
+- Đơn vị cấp phát tài nguyên ảo (ví dụ: Container chứa 2GB RAM và 1 Core CPU) trên một Worker Node để chạy các tác vụ.
+
+---
+
+## Phép ẩn dụ về Văn phòng Môi giới Việc làm
+
+> Để dễ hình dung, hãy tưởng tượng YARN hoạt động giống như một công ty xây dựng:
+
+- **ResourceManager** là **Giám đốc điều hành**. Nắm giữ danh sách vật tư và nhân công của toàn công ty.
+- **NodeManager** là các **Tổ trưởng thi công** tại từng công trường. Định kỳ báo cáo tình hình nhân công của công trường mình về cho Giám đốc.
+- **ApplicationMaster** là **Trưởng nhóm dự án**. Đến gặp Giám đốc xin cấp vật tư/nhân công (Containers) để thực hiện một dự án cụ thể. Trưởng nhóm tự quản lý tiến độ dự án đó và tự giải tán khi làm xong.
+
+---
+
+## Mô hình tính toán MapReduce
+
+**MapReduce:** Là mô hình lập trình xử lý dữ liệu lớn song song trên cụm máy chủ.
+
+**Dữ liệu đầu vào và đầu ra:** Luôn ở dạng cặp **Key - Value** (Khóa - Giá trị).
+
+```mermaid
+graph LR
+    A["Dữ liệu thô"] --> B["Map: Tách việc"]
+    B --> C["Shuffle & Sort: Trộn nhóm"]
+    C --> D["Reduce: Tổng hợp"]
+    D --> E["Kết quả cuối"]
+```
+
+**Nguyên lý cốt lõi:** "Di chuyển tính toán đến nơi lưu trữ dữ liệu" (Data Locality) để tránh việc phải truyền các file dữ liệu khổng lồ qua đường truyền mạng.
+
+---
+
+## Giai đoạn 1: Map (Ánh xạ)
+
+**Nhiệm vụ:** Đọc dữ liệu đầu vào từ HDFS, chia nhỏ tệp tin và thực hiện hàm xử lý logic để biến đổi thành các cặp Key-Value trung gian.
+
+- *Ví dụ:* Nhận vào 1 dòng văn bản thô, tách ra từng từ và trả về kết quả trung gian dạng: `(từ_A, 1)`, `(từ_B, 1)`.
+
+```text
+Dữ liệu thô: "dữ liệu lớn dữ liệu"
+            ↓
+Hàm Map xử lý:
+("dữ", 1), ("liệu", 1), ("lớn", 1), ("dữ", 1), ("liệu", 1)
+```
+
+---
+
+## Giai đoạn 2: Shuffle & Sort (Xáo trộn & Sắp xếp)
+
+> Đây là giai đoạn tự động của hệ thống Hadoop, nằm giữa Map và Reduce.
+
+**Nhiệm vụ:**
+
+- **Shuffle:** Thu gom toàn bộ các cặp Key-Value trung gian từ tất cả các máy chạy Map và luân chuyển qua mạng để gom các cặp có cùng Key về chung một máy chạy Reduce.
+- **Sort:** Sắp xếp các Key theo thứ tự bảng chữ cái để chuẩn bị cho giai đoạn Reduce.
+
+```text
+Kết quả Map: ("dữ", 1), ("liệu", 1), ("lớn", 1), ("dữ", 1), ("liệu", 1)
+            ↓
+Shuffle & Sort gom theo key:
+"dữ"   → [1, 1]
+"liệu" → [1, 1]
+"lớn"  → [1]
+```
+
+---
+
+## Giai đoạn 3: Reduce (Rút gọn)
+
+**Nhiệm vụ:** Nhận đầu vào từ Shuffle & Sort (một Key đi kèm danh sách các Value) và thực hiện hàm tính toán tổng hợp (như cộng tổng, tìm max, tính trung bình) để trả ra kết quả cuối cùng ghi xuống HDFS.
+
+- *Ví dụ:* Cộng tổng tất cả các số 1 trong danh sách để đếm tần suất xuất hiện của từ.
+
+```text
+Đầu vào Reduce: ("dữ", [1, 1]), ("liệu", [1, 1]), ("lớn", [1])
+            ↓
+Hàm Reduce cộng tổng:
+("dữ", 2)
+("liệu", 2)
+("lớn", 1)
+```
+
+---
+
+## Đọc log chạy Job MapReduce trên YARN
+
+> Khi vận hành hệ thống, kỹ sư cần đọc log để giám sát tiến độ và phát hiện lỗi.
+
+```text
+2026-06-07 16:02:11 INFO mapreduce.Job: Running job: job_1717750800000_0001
+2026-06-07 16:02:25 INFO mapreduce.Job:  map 0% reduce 0%
+2026-06-07 16:02:35 INFO mapreduce.Job:  map 50% reduce 0%
+2026-06-07 16:02:45 INFO mapreduce.Job:  map 100% reduce 0%
+2026-06-07 16:02:50 INFO mapreduce.Job:  map 100% reduce 33%
+2026-06-07 16:02:55 INFO mapreduce.Job:  map 100% reduce 100%
+2026-06-07 16:02:58 INFO mapreduce.Job: Job job_1717750800000_0001 completed successfully
+```
+
+- **Lưu ý:** Tiến trình `reduce` luôn ở trạng thái 0% cho đến khi `map` đạt 100%. Lý do là Reduce bắt buộc phải đợi toàn bộ các máy chạy Map làm xong để nhận đầy đủ dữ liệu trung gian qua giai đoạn Shuffle.
+
+---
+
+## So sánh: MapReduce vs. Apache Spark
+
+| Tiêu chí | Hadoop MapReduce | Apache Spark |
+| :--- | :--- | :--- |
+| **Tốc độ** | Chậm (ghi kết quả trung gian xuống đĩa cứng). | Nhanh hơn 10 - 100 lần (tính toán trên RAM). |
+| **Quản lý RAM** | Yêu cầu ít RAM hơn, an toàn cho máy yếu. | Cực kỳ tốn RAM, dễ bị lỗi tràn bộ nhớ (OOM). |
+| **Ứng dụng** | Phù hợp báo cáo định kỳ dung lượng cực lớn. | Phù hợp Machine Learning, Real-time streaming. |
+| **Độ trễ** | Phút, giờ (Độ trễ cao). | Giây, mili-giây (Độ trễ thấp). |
+
+---
+
+## Câu hỏi ôn tập & Thảo luận
+
+1. **[Understand]** Tại sao trong kiến trúc YARN, mỗi ứng dụng lại có một ApplicationMaster riêng biệt? Việc này giúp ResourceManager giảm tải công việc giám sát chi tiết như thế nào?
+2. **[Apply]** Giả sử bạn cần thiết kế một job MapReduce để tính tổng số tiền mua sắm của từng khách hàng từ log hóa đơn siêu thị. Hãy chỉ ra Key và Value cho đầu ra của hàm Map và đầu vào của hàm Reduce.
+3. **[Analyze]** Điều gì sẽ xảy ra nếu một Worker Node bị mất điện giữa chừng khi đang chạy dở một task Reduce? YARN ResourceManager và ApplicationMaster phối hợp xử lý lỗi này thế nào để cứu job?
+
+---
+
+## Bài tập về nhà
+
+**File bài tập:** `SinhVien/Exercises/exercise-session-05.md`
+
+**Chuẩn bị cho Chương tiếp theo (Chương 3):** Tìm hiểu về cơ chế Ingestion dữ liệu lớn bằng Apache Kafka và các công cụ thu thập log.
+
+> **Yêu cầu:** Vẽ sơ đồ luồng chạy của job MapReduce trên YARN vào vở hoặc file ghi chú và hoàn thành bài tập thực hành Word Count trên Docker trước buổi học sau.

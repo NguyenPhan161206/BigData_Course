@@ -1,0 +1,179 @@
+---
+title: "Buổi 04 — Kiến trúc lưu trữ phân tán Hadoop HDFS (Sinh viên)"
+subtitle: "Big Data"
+author: "Sinh viên"
+date: today
+lang: vi
+format:
+  html:
+    toc: true
+    number-sections: true
+    colorlinks: true
+  pdf:
+    documentclass: article
+    papersize: a4
+    toc: true
+    number-sections: true
+    colorlinks: true
+---
+
+# Phần 1: Thông tin chung
+
+**Mục tiêu học tập:**
+
+1. (CLO1) Giải thích được vai trò và chức năng của NameNode và DataNode trong kiến trúc Master-Slave của HDFS.
+2. (CLO3) Phân tích được ý nghĩa của các thông số Block size (Kích thước khối) và Replication Factor (Hệ số nhân bản) đối với hiệu năng và độ an toàn của hệ thống lưu trữ phân tán.
+3. (CLO3) Trình bày và vẽ lại được sơ đồ luồng đọc (Read Flow) và luồng ghi (Write Flow) dữ liệu trên HDFS.
+4. (CLO3) Giải thích được cơ chế tự khắc phục lỗi (Fault Tolerance) của HDFS thông qua Heartbeat và nhân bản dữ liệu tự động.
+5. (CLO3) Thực hành thành thạo các câu lệnh CLI của HDFS để quản lý tệp tin trong container Hadoop.
+
+**Thời gian tự học ước tính:** ~4 giờ (đã cộng thêm thời gian ôn tập kiến thức nền về Hệ thống tệp tin - File System).
+
+**Hình thức kiểm tra trên lớp:** Vấn đáp nhanh 1-1 về cơ chế chịu lỗi của HDFS khi một DataNode bị chết + Demo thực hành chạy trực tiếp các lệnh HDFS CLI (tải file lên HDFS, đọc nội dung, kiểm tra metadata).
+
+# Phần 2: Cấu trúc tri thức cốt lõi
+
+```text
+Kiến trúc lưu trữ phân tán Hadoop HDFS
+├── Kiến thức phụ trợ: Khái niệm File System cơ bản & Đọc sơ đồ kiến trúc  ⭐
+├── Thành phần kiến trúc HDFS  ⭐⭐⭐
+│   ├── NameNode (Master Node - Quản lý Metadata)  ⭐⭐⭐
+│   └── DataNode (Slave Nodes - Lưu trữ Block)  ⭐⭐⭐
+├── Cơ chế lưu trữ dữ liệu  ⭐⭐⭐
+│   ├── Block Size (Kích thước khối: mặc định 128MB)  ⭐⭐⭐
+│   └── Replication Factor (Hệ số nhân bản: mặc định 3)  ⭐⭐⭐
+├── Quy trình Đọc & Ghi dữ liệu trên HDFS  ⭐⭐⭐
+│   ├── Quy trình Đọc (Read Flow)  ⭐⭐⭐
+│   └── Quy trình Ghi (Write Flow)  ⭐⭐⭐
+└── Cơ chế chịu lỗi & Tự phục hồi  ⭐⭐⭐
+    ├── Heartbeat & Block Report  ⭐⭐⭐
+    └── Khôi phục lỗi NameNode (Secondary NameNode)  ⭐⭐
+```
+
+⭐⭐⭐ Chắc chắn kiểm tra · ⭐⭐ Có thể xuất hiện · ⭐ Tham khảo thêm
+
+# Phần 3: Hướng dẫn tự học chi tiết
+
+Hãy đi tuần tự qua từng bước tự học. Mỗi chủ đề cốt lõi đều được cung cấp một chuỗi prompt 5 bước để tự học hiệu quả cùng AI.
+
+---
+
+**CHỦ ĐỀ 1: Thành phần kiến trúc HDFS (NameNode & DataNode)** ⭐⭐⭐
+
+1. **Bước 1 — Hình dung ban đầu (Định nghĩa & Ẩn dụ)**
+
+   - Xem video: *HDFS Architecture* (link ở Phần 4).
+   - Prompt 1: *"Hãy giải thích kiến trúc NameNode và DataNode của HDFS bằng một phép ẩn dụ đời thường về một thư viện: NameNode giống như người thủ thư giữ cuốn sổ mục lục ghi rõ cuốn sách nào nằm ở kệ nào, còn DataNode giống như các kệ sách thực tế chứa sách. Tôi chưa học công nghệ thông tin."*
+
+2. **Bước 2 — Đào sâu bản chất & Khởi nguồn**
+
+   - Prompt 2: *"Tại sao HDFS lại tách biệt hoàn toàn phần dữ liệu quản lý (Metadata) lưu trên NameNode và dữ liệu thực tế (Blocks) lưu trên DataNode? Điều gì sẽ xảy ra nếu NameNode bị hết bộ nhớ RAM hoặc bị hỏng ổ đĩa cứng?"*
+
+3. **Bước 3 — Ứng dụng & Thực tế (bối cảnh Việt Nam)**
+
+   - Prompt 3: *"Hãy cho tôi biết trong một doanh nghiệp lớn như một hãng viễn thông Việt Nam, khi họ lưu trữ lịch sử cuộc gọi cước của 50 triệu khách hàng trên HDFS, làm thế nào để NameNode điều phối việc lưu trữ này mà không bị quá tải khi có hàng triệu bản ghi mới đẩy vào mỗi giờ?"*
+
+4. **Bước 4 — Giới hạn & Điểm mù** ← **BẮT BUỘC — KHÔNG BỎ QUA**
+
+   - Prompt 4: *"Điểm yếu chí mạng của kiến trúc Single NameNode (chỉ có duy nhất 1 NameNode chính) là gì? Hãy mô tả kịch bản kinh doanh mà NameNode gặp sự cố khiến toàn bộ hệ thống lưu trữ hàng trăm Terabytes của doanh nghiệp bị đóng băng hoàn toàn mặc dù các DataNode vẫn hoạt động bình thường."*
+
+5. **Bước 5 — Thực hành & Tự kiểm tra (AI làm giám khảo)**
+
+   - Prompt 5: *"Đóng vai một kỹ sư phỏng vấn tuyển dụng, hãy hỏi tôi một câu hỏi tình huống ngắn về việc phân bổ phần cứng cho NameNode (yêu cầu RAM lớn hay ổ cứng lớn) và DataNode. Chờ tôi trả lời rồi phân tích xem tôi hiểu đúng bản chất chưa."*
+
+---
+
+**CHỦ ĐỀ 2: Cơ chế lưu trữ dữ liệu (Block Size & Replication Factor)** ⭐⭐⭐
+
+1. **Bước 1 — Hình dung ban đầu (Định nghĩa & Ẩn dụ)**
+
+   - Xem video: *Block Size and Replication in HDFS* (link ở Phần 4).
+   - Prompt 1: *"Hãy giải thích khái niệm Block Size và Replication Factor bằng ẩn dụ về việc vận chuyển một lượng lớn gạo: HDFS chia nhỏ bao gạo lớn 128kg thành các túi 128g (Block Size) và mỗi túi gạo này được photocopy làm 3 bản (Replication Factor = 3) để cất ở 3 nhà kho khác nhau đề phòng hỏa hoạn."*
+
+2. **Bước 2 — Đào sâu bản chất & Khởi nguồn**
+
+   - Prompt 2: *"Tại sao HDFS lại chọn Block Size mặc định cực kỳ lớn (128MB hoặc 256MB) trong khi các hệ thống tệp thông thường trên Windows/Linux chỉ dùng block size vài KB? Việc chọn block size quá nhỏ trong Big Data sẽ gây ra hậu quả gì cho NameNode?"*
+
+3. **Bước 3 — Ứng dụng & Thực tế (bối cảnh Việt Nam)**
+
+   - Prompt 3: *"Tại sao một trang thương mại điện tử lớn tại Việt Nam khi lưu trữ ảnh sản phẩm (kích thước mỗi ảnh chỉ khoảng 500KB) trên HDFS lại gặp vấn đề hiệu năng nghiêm trọng? Họ nên cấu hình hoặc xử lý dữ liệu nhỏ đó như thế nào trước khi đẩy lên HDFS?"*
+
+4. **Bước 4 — Giới hạn & Điểm mù** ← **BẮT BUỘC — KHÔNG BỎ QUA**
+
+   - Prompt 4: *"Tăng hệ số nhân bản (Replication Factor) lên 5 giúp hệ thống cực kỳ an toàn, nhưng doanh nghiệp phải đối mặt với những trade-off nào về chi phí phần cứng và băng thông mạng? Hãy đưa ra bài toán kinh tế tính toán dung lượng đĩa thực tế cần mua nếu doanh nghiệp có 100TB dữ liệu thô và muốn để hệ số nhân bản là 3."*
+
+5. **Bước 5 — Thực hành & Tự kiểm tra (AI làm giám khảo)**
+
+   - Prompt 5: *"Đóng vai một chuyên gia tư vấn kiến trúc lưu trữ, hãy đưa ra một bài toán ngắn về việc cấu hình Replication Factor cho một doanh nghiệp tài chính đang muốn tiết kiệm chi phí nhưng vẫn cần đảm bảo an toàn cho dữ liệu giao dịch cốt lõi. Hãy ĐỐ TÔI đưa ra giải pháp cấu hình tối ưu. Chờ tôi trả lời rồi nhận xét."*
+
+---
+
+**CHỦ ĐỀ 3: Quy trình Đọc/Ghi dữ liệu & Cơ chế chịu lỗi (Fault Tolerance)** ⭐⭐⭐
+
+1. **Bước 1 — Hình dung ban đầu (Định nghĩa & Ẩn dụ)**
+
+   - Xem video: *HDFS Read Write Path* (link ở Phần 4).
+   - Prompt 1: *"Hãy giải thích luồng Ghi (Write Flow) một tệp tin lên HDFS bằng ẩn dụ về việc bạn gửi 3 bản sao tài liệu quan trọng cho 3 chi nhánh: Bạn hỏi sếp (NameNode) xem nên gửi cho ai, sếp chỉ định 3 địa chỉ, sau đó bạn tự gửi cho chi nhánh 1, rồi chi nhánh 1 tự chuyển tiếp cho chi nhánh 2, chi nhánh 2 chuyển tiếp cho chi nhánh 3 (Pipeline Replication)."*
+
+2. **Bước 2 — Đào sâu bản chất & Khởi nguồn**
+
+   - Prompt 2: *"Tại sao khi ghi dữ liệu lên HDFS, máy khách (Client) lại gửi dữ liệu trực tiếp đến các DataNode theo dạng đường ống (pipeline) thay vì đẩy toàn bộ qua NameNode rồi NameNode mới phân phối đi? Thiết kế này giúp tránh điểm nghẽn cổ chai (bottleneck) ở NameNode như thế nào?"*
+
+3. **Bước 3 — Ứng dụng & Thực tế (bối cảnh Việt Nam)**
+
+   - Prompt 3: *"Cho tôi biết cơ chế Heartbeat hoạt động thế nào trong thực tế: Nếu một máy chủ DataNode trong cụm của một doanh nghiệp bị mất điện đột ngột, NameNode sẽ phát hiện ra sau bao lâu và nó làm cách nào để tự động nhân bản lại những Block bị mất để đảm bảo hệ số nhân bản luôn bằng 3?"*
+
+4. **Bước 4 — Giới hạn & Điểm mù** ← **BẮT BUỘC — KHÔNG BỎ QUA**
+
+   - Prompt 4: *"Điều gì xảy ra nếu mạng giữa NameNode và một nhóm DataNode bị chậm (Network Partition/Split-brain) khiến NameNode tưởng DataNode đã chết và ra lệnh nhân bản dữ liệu, nhưng thực chất DataNode vẫn sống? Vấn đề ghi đè hoặc xung đột phiên bản block được HDFS giải quyết như thế nào?"*
+
+5. **Bước 5 — Thực hành & Tự kiểm tra (AI làm giám khảo)**
+
+   - Prompt 5: *"Hãy đóng vai là Kỹ sư Vận hành hệ thống Big Data. Đưa ra một sự cố cụ thể khi 2 DataNode chứa cùng một block bị hỏng đồng thời. ĐỐ TÔI biết hệ thống có đọc được tệp tin đó nữa không và NameNode sẽ làm gì để cảnh báo. Chờ tôi trả lời rồi đánh giá."*
+
+# Phần 4: Tài nguyên học tập chi tiết
+
+**Kiến trúc Hadoop & HDFS:**
+
+- [https://www.youtube.com/watch?v=kz6ilyYu1qe](https://www.youtube.com/watch?v=kz6ilyYu1qe) — Hadoop HDFS Architecture & Components (Simplilearn)
+
+**Cơ chế lưu trữ Block & Replication:**
+
+- [https://www.youtube.com/watch?v=A02850EC5uU](https://www.youtube.com/watch?v=A02850EC5uU) — HDFS Tutorial: NameNode, DataNode & Blocks (Simplilearn)
+
+**Luồng Đọc / Ghi (Read Write Flow) trên HDFS:**
+
+- [https://www.youtube.com/watch?v=78zZ0rY1OxO](https://www.youtube.com/watch?v=78zZ0rY1OxO) — HDFS Read and Write Operations Explained (TechWorld with Nana)
+
+# Phần 5: Bài tập thực hành nhỏ với AI
+
+Hãy sao chép các prompt dưới đây, thực hiện hội thoại cùng AI và lưu lại nội dung làm bài.
+
+**Prompt 1 — Phân loại & Áp dụng kiến thức (Block size & Metadata):**
+
+> "Tôi đang học về HDFS. Hãy đóng vai một chuyên gia hệ thống dữ liệu. Công ty tôi có 1 triệu tệp tin nhỏ, mỗi tệp chỉ khoảng 10KB. Hãy giải thích tại sao việc lưu trực tiếp 1 triệu tệp tin này lên HDFS (với Block size mặc định 128MB) lại là một 'thảm họa' đối với bộ nhớ RAM của NameNode. Đưa ra phép tính số lượng RAM tiêu tốn cho NameNode và đề xuất cho tôi 2 giải pháp cụ thể để đóng gói/gộp dữ liệu trước khi lưu."
+
+**Prompt 2 — Thiết kế kiến trúc (Fault Tolerance & Replication):**
+
+> "Đóng vai kiến trúc sư dữ liệu của một ứng dụng ví điện tử lớn tại Việt Nam. Hãy đưa ra bài toán thiết kế cụm HDFS lưu trữ lịch sử giao dịch. Yêu cầu tôi đề xuất số lượng DataNode tối thiểu, cấu hình Replication Factor phù hợp để đảm bảo hệ thống vẫn hoạt động và không mất dữ liệu ngay cả khi có 2 máy chủ DataNode bị hỏng vật lý đồng thời. Challenge tôi về mặt chi phí lưu trữ thực tế so với dung lượng dữ liệu gốc."
+
+**Prompt 3 — Phản biện & Giới hạn (Luồng Đọc/Ghi):**
+
+> "Tôi vừa học xong luồng ghi dữ liệu (Write Flow) trên HDFS. Hãy đóng vai một chuyên gia phản biện và thách thức tôi bằng câu hỏi: 'Tại sao HDFS không cho phép cập nhật (Update/Modify) nội dung ở giữa một file đã ghi, mà chỉ cho phép ghi đè (Overwrite) hoặc ghi tiếp vào cuối file (Append)? Hạn chế này mang lại lợi ích gì cho tính nhất quán của dữ liệu phân tán và cơ chế chịu lỗi của HDFS?' Chờ tôi trả lời rồi nhận xét sâu."
+
+# Phần 6: Bộ câu hỏi tự kiểm tra
+
+Sau khi hoàn thành tự học, hãy tự trả lời các câu hỏi sau để đánh giá độ hiểu của mình trước khi lên lớp:
+
+1. Trình bày sự khác nhau giữa NameNode và DataNode. Tại sao NameNode lại cần cấu hình phần cứng có bộ nhớ RAM cực lớn so với DataNode? *(R/U)*
+2. Block Size mặc định trong HDFS là 128MB. Nếu ta đẩy một file có dung lượng 50MB lên HDFS, file đó sẽ chiếm bao nhiêu block và tốn bao nhiêu dung lượng lưu trữ thực tế trên ổ cứng của DataNode (giả sử Replication Factor = 3)? *(R/U)*
+3. Hãy giải thích từng bước của luồng ghi dữ liệu (Write Flow) từ Client lên HDFS. Tại sao client không gửi dữ liệu song song đến cả 3 DataNode mà lại gửi theo dạng pipeline? *(Ap)*
+4. Một cụm HDFS có 1 NameNode và 10 DataNode với Replication Factor = 3. Nếu có 3 DataNode bất kỳ bị hỏng ổ cứng đồng thời, xác suất chúng ta bị mất hoàn toàn một block dữ liệu là bao nhiêu? Hãy lập luận bằng toán học đơn giản. *(Ap)*
+5. Giải thích thuật ngữ "Single Point of Failure" (SPOF) liên quan đến NameNode trong cụm Hadoop 1.x. Tại sao Secondary NameNode không phải là một Hot Standby (tức là không thể tự động thay thế ngay lập tức NameNode khi bị hỏng)? Đề xuất giải pháp khắc phục ở các phiên bản Hadoop hiện đại. *(An/Ev)*
+
+# Phần 7: Yêu cầu ghi chép và nộp bài
+
+- **Ghi chép tự học**: Hoàn thành câu trả lời cho 5 câu hỏi tự kiểm tra ở Phần 6.
+- **Hội thoại AI**: Chụp màn hình hoặc export PDF đoạn hội thoại tự học ở Phần 5.
+- **Chuẩn bị Lab**: Xem trước bài tập thực hành `exercise-session-04.md` để nắm các lệnh CLI HDFS. Hãy đảm bảo container Hadoop đã chạy được bằng Docker ở buổi học trước để sẵn sàng chạy lệnh.
+- **Nộp bài**: Đóng gói các nội dung trên và nộp lên hệ thống quản lý học tập.

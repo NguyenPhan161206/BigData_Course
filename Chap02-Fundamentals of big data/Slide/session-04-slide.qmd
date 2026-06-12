@@ -1,0 +1,247 @@
+---
+title: "Kiến trúc lưu trữ phân tán Hadoop HDFS"
+subtitle: "Buổi 04 — Big Data"
+author: "Giảng viên"
+lang: vi
+format:
+  revealjs:
+    theme: moon
+    slide-number: true
+    transition: fade
+    footer: "Big Data · Buổi 04"
+    smaller: true
+    scrollable: false
+  pdf:
+    documentclass: beamer
+    classoption: aspectratio=169
+    theme: Madrid
+    colortheme: seahorse
+    fontsize: 10pt
+    toc: false
+    slide-level: 2
+  docx:
+    toc: false
+---
+
+## Mục tiêu bài học
+
+Sau buổi học này, sinh viên có thể:
+
+1. **Giải thích** được vai trò của NameNode (Master) và DataNode (Slave) trong HDFS.
+2. **Tính toán** được số lượng block và dung lượng thực tế tiêu hao dựa trên Block Size và Replication Factor.
+3. **Mô tả** chi tiết quy trình Đọc/Ghi dữ liệu giữa Client và các node HDFS.
+4. **Vận dụng** thành thạo các câu lệnh CLI cơ bản để tải, đọc, xóa tệp tin trên cụm HDFS Docker.
+
+> **Hình thức kiểm tra buổi này:** Vấn đáp nhanh về cơ chế chịu lỗi của HDFS + Demo chạy các lệnh HDFS CLI cơ bản trên Terminal.
+
+---
+
+## Bản đồ kiến thức
+
+```text
+Kiến trúc lưu trữ phân tán Hadoop HDFS
+├── Thành phần kiến trúc HDFS                              ⭐⭐⭐
+│   ├── NameNode (Master Node - Quản lý Metadata)          ⭐⭐⭐
+│   └── DataNode (Slave Nodes - Lưu trữ Block)             ⭐⭐⭐
+├── Cơ chế lưu trữ dữ liệu                                 ⭐⭐⭐
+│   ├── Block Size (Kích thước khối)                       ⭐⭐⭐
+│   └── Replication Factor (Hệ số nhân bản)                ⭐⭐⭐
+├── Quy trình Đọc & Ghi dữ liệu                            ⭐⭐⭐
+│   ├── Quy trình Đọc (Read Flow)                          ⭐⭐⭐
+│   └── Quy trình Ghi (Write Flow)                         ⭐⭐⭐
+└── Cơ chế chịu lỗi & Tự phục hồi                          ⭐⭐⭐
+    ├── Heartbeat & Block Report                           ⭐⭐⭐
+    └── Khôi phục lỗi NameNode (Secondary NameNode)        ⭐⭐
+```
+
+⭐⭐⭐ Chắc chắn kiểm tra · ⭐⭐ Có thể xuất hiện · ⭐ Tham khảo thêm
+
+---
+
+## Thành phần kiến trúc HDFS: NameNode & DataNode
+
+**HDFS (Hadoop Distributed File System):** Hoạt động theo kiến trúc Master-Slave.
+
+**NameNode (Master Node):**
+
+- Là "bộ não" của hệ thống, chỉ có duy nhất 1 node hoạt động chính (Active NameNode).
+- Không lưu nội dung tệp. Chỉ lưu **Metadata** (cấu trúc thư mục, tên file, quyền sở hữu, danh sách block và vị trí của các block trên DataNode).
+- Lưu toàn bộ Metadata trên **RAM** để phản hồi truy vấn siêu tốc.
+
+**DataNode (Slave Nodes):**
+
+- Lưu trữ nội dung thực tế của tệp dưới dạng các **Blocks**.
+- Chạy trên các máy tính bình thường, định kỳ báo cáo danh sách block đang giữ cho NameNode.
+
+---
+
+## Phép ẩn dụ về Thư viện (Analogy)
+
+> Hãy hình dung cụm HDFS giống như một thư viện khổng lồ:
+
+- **NameNode** giống như **Thủ thư** và **Cuốn sổ mục lục**. Thủ thư biết rõ cuốn sách "Lịch sử kinh tế" (file) được chia làm 3 chương (blocks), chương 1 ở kệ A, chương 2 ở kệ B, chương 3 ở kệ C.
+- **DataNode** giống như các **Kệ sách**. Kệ sách chỉ chứa các chương sách thực tế, không biết cuốn sách tổng thể có cấu trúc như thế nào.
+
+```mermaid
+graph TB
+    A["NameNode (Thủ thư & Sách mục lục)"] --> B["DataNode 1 (Kệ A)"]
+    A --> C["DataNode 2 (Kệ B)"]
+    A --> D["DataNode 3 (Kệ C)"]
+```
+
+---
+
+## Cơ chế chia Block (Block Size) trong HDFS
+
+**Block Size:** Khi bạn đưa một tệp tin lớn lên HDFS, hệ thống tự động cắt tệp đó thành các phần bằng nhau gọi là **Blocks** (mặc định là 128MB hoặc 256MB).
+
+- *Ví dụ:* Một tệp tin log bán hàng nặng 300MB sẽ được chia làm 3 block: Block 1 (128MB), Block 2 (128MB), Block 3 (44MB).
+
+**Tại sao Block Size của HDFS lại rất lớn?**
+
+- Giảm thiểu số lượng metadata cần lưu trữ trên NameNode (tiết kiệm RAM của NameNode).
+- Tối ưu hóa việc đọc tuần tự dữ liệu lớn (quét đĩa cứng liên tục thay vì tìm kiếm vị trí - seek time).
+
+---
+
+## Cơ chế nhân bản (Replication Factor)
+
+**Replication Factor:** Để tránh mất dữ liệu khi máy chủ bị hỏng, mỗi block dữ liệu sẽ được sao chép thành nhiều bản (mặc định là 3) và lưu trên các DataNode khác nhau.
+
+```mermaid
+graph LR
+    Sub1["Block A (Bản 1)"] --> DN1["DataNode 1"]
+    Sub2["Block A (Bản 2)"] --> DN2["DataNode 2"]
+    Sub3["Block A (Bản 3)"] --> DN3["DataNode 3"]
+```
+
+- **Rack Awareness (Nhận biết tủ Rack):** Hadoop rất thông minh. Bản sao 1 lưu ở DataNode tại Rack 1. Bản sao 2 lưu ở DataNode khác tại Rack 1. Bản sao 3 lưu ở DataNode tại Rack 2. Tránh mất dữ liệu ngay cả khi cả tủ Rack bị cháy hoặc mất điện.
+
+---
+
+## Bài toán tính toán lưu trữ thực tế
+
+> **Bài toán:** Doanh nghiệp có một tệp dữ liệu thô nặng 250MB cần lưu trữ lên cụm HDFS có cấu hình Block Size = 128MB và Replication Factor = 3.
+
+**Tính toán chi tiết:**
+
+1. Số block tệp dữ liệu được chia ra:
+   $$250\text{MB} \div 128\text{MB} \rightarrow 2\text{ blocks đầy (128MB) và 1 block dư (12MB)} = 3\text{ blocks}$$
+2. Tổng dung lượng đĩa thực tế tiêu hao trên cụm:
+   $$\text{Dung lượng thực tế} = 250\text{MB} \times 3 \text{ (hệ số nhân bản)} = 750\text{MB}$$
+
+> ⚠️ **Lưu ý:** Block cuối cùng nặng 12MB chỉ thực tế chiếm 12MB dung lượng trên đĩa cứng của DataNode (không chiếm dụng đủ 128MB vật lý).
+
+---
+
+## Quy trình Đọc dữ liệu (Read Flow)
+
+```mermaid
+sequenceDiagram
+    participant Client
+    participant NameNode
+    participant DataNodes
+    Client->>NameNode: 1. Gửi yêu cầu đọc file (Đường dẫn)
+    NameNode-->>Client: 2. Trả về Metadata (Mã Block & Vị trí các DataNode)
+    Client->>DataNodes: 3. Kết nối trực tiếp DataNode gần nhất để đọc Block
+```
+
+**Các bước chính:**
+
+1. Client liên hệ NameNode để lấy danh sách block và các DataNode chứa block đó.
+2. NameNode sắp xếp vị trí DataNode gần client nhất (về khoảng cách mạng) lên đầu danh sách.
+3. Client tự động kết nối trực tiếp đến DataNode để đọc dữ liệu. NameNode không tham gia vào luồng truyền tải dữ liệu thực tế này.
+
+---
+
+## Quy trình Ghi dữ liệu (Write Flow)
+
+```mermaid
+sequenceDiagram
+    participant Client
+    participant NameNode
+    participant DataNode1
+    participant DataNode2
+    Client->>NameNode: 1. Gửi yêu cầu tạo file mới
+    NameNode-->>Client: 2. Xác nhận & Trả về địa chỉ DataNode ghi block
+    Client->>DataNode1: 3. Ghi dữ liệu vào DataNode 1 (Pipeline)
+    DataNode1->>DataNode2: 4. DataNode 1 tự nhân bản sang DataNode 2
+```
+
+**Các bước chính:**
+
+1. Client yêu cầu NameNode tạo file. NameNode kiểm tra quyền và sự tồn tại.
+2. NameNode trả về danh sách các DataNode sẽ chứa các bản sao của block đầu tiên.
+3. Client ghi dữ liệu vào DataNode 1. DataNode 1 tự động chuyển tiếp dữ liệu sang DataNode 2 (Pipeline Replication) để ghi song song.
+
+---
+
+## Cơ chế chịu lỗi & Tự phục hồi (Fault Tolerance)
+
+**1. Heartbeat (Nhịp đập):**
+
+- Định kỳ mỗi 3 giây, DataNode gửi một tín hiệu nhỏ "Heartbeat" lên NameNode để báo cáo "Tôi vẫn đang hoạt động bình thường".
+- Nếu quá 10 phút NameNode không nhận được tín hiệu từ một DataNode, nó coi như DataNode đó đã chết.
+
+**2. Block Report:**
+
+- DataNode định kỳ gửi danh sách toàn bộ các block nó đang lưu giữ lên NameNode để NameNode cập nhật bản đồ dữ liệu.
+
+**3. Khôi phục tự động:**
+
+- Khi phát hiện DataNode chứa Block A bị chết, NameNode ra lệnh cho các DataNode khác còn giữ Block A tự động sao chép sang một DataNode mới để đưa hệ số nhân bản quay lại mức quy định.
+
+---
+
+## Lệnh HDFS CLI thông dụng
+
+Các lệnh HDFS CLI luôn bắt đầu bằng `hdfs dfs` hoặc `hadoop fs`.
+
+```bash
+# Liệt kê thư mục
+hdfs dfs -ls /user/bigdata
+
+# Tạo thư mục mới
+hdfs dfs -mkdir -p /user/bigdata/data
+
+# Tải file từ máy local lên HDFS (Put)
+hdfs dfs -put local_file.csv /user/bigdata/data/
+
+# Tải file từ HDFS về máy local (Get)
+hdfs dfs -get /user/bigdata/data/file.csv ./
+
+# Đọc nội dung file trực tiếp trên Terminal
+hdfs dfs -cat /user/bigdata/data/file.csv | head -n 10
+
+# Xóa file
+hdfs dfs -rm /user/bigdata/data/file.csv
+```
+
+---
+
+## So sánh: HDFS vs. Local File System
+
+| Tiêu chí | Local File System (Windows NTFS/Linux ext4) | Hadoop Distributed File System (HDFS) |
+| :--- | :--- | :--- |
+| **Quy mô lưu trữ** | Giới hạn trong 1 ổ cứng/máy vật lý. | Không giới hạn, ghép từ hàng nghìn máy chủ. |
+| **Cơ chế chịu lỗi** | Không tự động (trừ khi cấu hình RAID). | Tự động nhân bản và khôi phục khi mất node. |
+| **Hỗ trợ cập nhật** | Cho phép sửa dữ liệu tùy ý ở giữa file. | Chỉ cho phép ghi tiếp vào cuối file (Append). |
+| **Block Size** | Rất nhỏ (4KB). | Rất lớn (128MB - 256MB). |
+
+---
+
+## Câu hỏi ôn tập & Thảo luận
+
+1. Tại sao nói việc NameNode lưu trữ toàn bộ Metadata trên RAM là một thiết kế "đắt giá" nhưng đồng thời cũng là điểm yếu lớn nhất của Hadoop?
+2. Giả sử hệ thống đang ghi dữ liệu lên DataNode 1 theo luồng Pipeline Replication, đột ngột DataNode 2 (máy nhận bản sao tiếp theo) bị hỏng card mạng. Luồng ghi sẽ xử lý lỗi này thế nào để không làm gián đoạn Client?
+3. Nếu doanh nghiệp có ngân sách eo hẹp và dữ liệu không quá quan trọng, họ cấu hình Replication Factor = 1. Việc này mang lại rủi ro gì và khi nào thì phương án này được chấp nhận?
+
+---
+
+## Bài tập về nhà
+
+**File bài tập:** `SinhVien/Exercises/exercise-session-04.md`
+
+**Hình thức kiểm tra trên lớp buổi tới (Buổi 05):** Vẽ sơ đồ dòng chạy của một job MapReduce trên YARN + Giải thích log execution.
+
+> **Yêu cầu:** Hãy hoàn thành bài tập thực hành chạy lệnh HDFS CLI trên Docker tại nhà và ghi chú lại kết quả `hdfs fsck` để sẵn sàng cho phần vấn đáp trên lớp.

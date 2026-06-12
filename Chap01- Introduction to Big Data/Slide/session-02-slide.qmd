@@ -1,0 +1,276 @@
+---
+title: "Các xu hướng công nghệ Big Data hiện đại"
+subtitle: "Buổi 02 — Big Data"
+author: "Giảng viên"
+lang: vi
+format:
+  revealjs:
+    theme: moon
+    slide-number: true
+    transition: fade
+    footer: "Big Data · Buổi 02"
+    smaller: true
+    scrollable: false
+  pdf:
+    documentclass: beamer
+    classoption: aspectratio=169
+    theme: Madrid
+    colortheme: seahorse
+    fontsize: 10pt
+    toc: false
+    slide-level: 2
+  docx:
+    toc: false
+---
+
+## Mục tiêu bài học
+
+Sau buổi học này, sinh viên có thể:
+
+1. **Phân biệt** được mô hình hạ tầng On-premise và Public Cloud, giải thích được các yếu tố kinh tế (CapEx vs OpEx) ảnh hưởng đến quyết định chọn lựa hạ tầng.
+2. **Giải thích** được vai trò của Edge Computing và luồng phối hợp xử lý thông minh Edge-to-Cloud.
+3. **Mô tả** được kiến trúc Data Lakehouse, cơ chế hỗ trợ ACID transactions để giải quyết vấn đề Đầm lầy dữ liệu (Data Swamp).
+
+> **Hình thức kiểm tra trên lớp:** So sánh trade-off công nghệ và phản biện kiến trúc thông qua mini case-study của các doanh nghiệp Việt Nam.
+
+---
+
+## Bản đồ kiến thức
+
+```text
+Xu hướng hiện đại của Big Data
+├── Kiến thức nền tảng (học trước)                        ⭐⭐
+│   ├── Cloud Computing: IaaS / PaaS / SaaS               ⭐⭐
+│   └── ACID Transactions trong Database                  ⭐⭐
+├── Public Cloud cho Big Data                             ⭐⭐⭐
+│   ├── On-premise vs Public Cloud: chi phí & linh hoạt   ⭐⭐⭐
+│   ├── Hybrid Cloud — mô hình kết hợp                    ⭐⭐
+│   └── Tại sao Big Data trên Cloud thống trị             ⭐⭐⭐
+├── Edge Computing & Edge-to-AI                           ⭐⭐⭐
+│   ├── Định nghĩa Edge Computing                         ⭐⭐⭐
+│   ├── Edge vs Cloud: phân chia xử lý thông minh        ⭐⭐⭐
+│   └── Ví dụ IoT, xe tự lái, camera thông minh          ⭐⭐
+└── Data Lakehouse — Kiến trúc trung tâm của xu hướng    ⭐⭐⭐
+    ├── Vấn đề của Data Lake truyền thống (Data Swamp)   ⭐⭐⭐
+    ├── Lakehouse = Data Lake + ACID + Schema quản lý    ⭐⭐⭐
+    └── Delta Lake là triển khai phổ biến nhất            ⭐⭐
+```
+
+⭐⭐⭐ Chắc chắn kiểm tra · ⭐⭐ Có thể xuất hiện · ⭐ Tham khảo thêm
+
+---
+
+## Kiến thức nền: Cloud Computing (IaaS/PaaS/SaaS)
+
+*Analogy kinh doanh (Nhượng quyền quán cà phê):*
+
+- **IaaS (Hạ tầng dịch vụ):** Thuê một mặt bằng thô. Doanh nghiệp tự trang trí, mua bàn ghế, máy pha cà phê, tuyển nhân viên và vận hành.
+- **PaaS (Nền tảng dịch vụ):** Thuê một mặt bằng đã được trang bị đầy đủ quầy bếp và máy pha cà phê. Doanh nghiệp chỉ cần mang nguyên liệu hạt cà phê đến và bắt đầu pha chế bán hàng.
+- **SaaS (Phần mềm dịch vụ):** Mua nhượng quyền thương hiệu (franchise) trọn gói. Cửa hàng tự vận hành và có khách hàng sẵn, doanh nghiệp chỉ việc trả phí bản quyền hàng tháng và thu lợi nhuận.
+
+---
+
+## Kiến thức nền: Thuộc tính ACID trong Database
+
+**ACID** là tập hợp các thuộc tính bắt buộc của một hệ quản trị cơ sở dữ liệu để đảm bảo tính nhất quán dữ liệu ngay cả khi có lỗi xảy ra:
+
+- **Atomicity (Tính toàn vẹn):** Giao dịch phải thành công trọn vẹn hoặc thất bại hoàn toàn. Không có trạng thái giao dịch lấp lửng (ví dụ: chuyển tiền ngân hàng, tài khoản A đã trừ tiền thì tài khoản B phải được cộng tiền).
+- **Consistency (Tính nhất quán):** Dữ liệu phải tuân thủ đúng các ràng buộc và quy tắc nghiệp vụ trước và sau giao dịch.
+- **Isolation (Tính cô lập):** Các giao dịch chạy đồng thời không được can thiệp lẫn nhau.
+- **Durability (Tính bền vững):** Giao dịch đã thành công thì dữ liệu phải được lưu vĩnh viễn, kể cả khi hệ thống mất điện ngay sau đó.
+
+---
+
+## On-premise vs Public Cloud: Hạ tầng Big Data
+
+**On-premise (Tự vận hành tại doanh nghiệp):**
+
+- Doanh nghiệp tự đầu tư phòng máy chủ, mua sắm phần cứng vật lý, thiết lập mạng và thuê đội ngũ kỹ sư bảo trì 24/7.
+- *Ưu điểm:* Kiểm soát hoàn toàn dữ liệu vật lý, tính bảo mật cao, tuân thủ pháp lý nội địa tốt.
+
+**Public Cloud (Đám mây công cộng):**
+
+- Thuê tài nguyên tính toán và lưu trữ từ các nhà cung cấp khổng lồ (như AWS, Google Cloud, Microsoft Azure) qua Internet.
+- *Ưu điểm:* Không cần mua phần cứng, khởi tạo hệ thống trong vài phút, tự động mở rộng quy mô.
+
+---
+
+## CapEx vs OpEx và Elasticity (Tính co giãn)
+
+**CapEx (Capital Expenditure - Chi phí đầu tư ban đầu):**
+
+- On-premise yêu cầu CapEx cực kỳ lớn để mua máy chủ vật lý ban đầu, dù chưa biết hệ thống có hoạt động hiệu quả không.
+
+**OpEx (Operational Expenditure - Chi phí vận hành):**
+
+- Cloud chuyển đổi chi phí thành OpEx (trả tiền theo mức độ sử dụng thực tế hằng giờ).
+
+**Elasticity (Tính co giãn):**
+
+- Khả năng tự động tăng/giảm quy mô tài nguyên theo nhu cầu.
+- *Ví dụ:* Một trang TMĐT chạy sự kiện siêu sale ngày 11/11 cần lượng máy chủ gấp 10 lần ngày thường. Trên Cloud, họ chỉ cần cấu hình co giãn tự động và chỉ trả thêm tiền cho đúng 24 giờ diễn ra sự kiện. Trên On-premise, họ phải mua sẵn lượng máy chủ dư thừa đó và để lãng phí trong 364 ngày còn lại.
+
+---
+
+## Hybrid Cloud: Mô hình kết hợp thông minh
+
+**Khái niệm:** Sự kết hợp giữa hạ tầng riêng tư (Private Cloud/On-premise) và đám mây công cộng (Public Cloud) để tối ưu hóa hiệu năng và bảo mật.
+
+**Cách hoạt động:**
+
+- **Dữ liệu nhạy cảm:** (Thông tin cá nhân khách hàng, giao dịch cốt lõi) được lưu trữ tại máy chủ vật lý đặt tại nội địa (On-premise) để đảm bảo tuân thủ pháp lý nghiêm ngặt của nhà nước.
+- **Tính toán tải lớn:** (Huấn luyện mô hình AI, chạy báo cáo tính toán nặng) được đẩy lên Public Cloud nhờ sức mạnh xử lý vô hạn của máy chủ đám mây, sau khi xử lý xong chỉ trả về kết quả số.
+
+```mermaid
+graph LR
+    A["Dữ liệu giao dịch nhạy cảm"] --> B["On-premise (Bảo mật cao)"]
+    C["Dữ liệu phi cấu trúc + Tính toán nặng"] --> D["Public Cloud (Xử lý vô hạn)"]
+    B <--> D
+```
+
+---
+
+## Tại sao Big Data trên Cloud thống trị?
+
+- **Hạ tầng dưới dạng dịch vụ (Serverless & Managed):** Doanh nghiệp không cần cài đặt Hadoop hay Spark thủ công. Chỉ cần click chuột chọn "Managed Spark" (như Databricks hay AWS EMR) và chạy ngay mã phân tích.
+- **Tách rời Lưu trữ và Tính toán (Decoupling Storage & Compute):**
+  - Lưu trữ dữ liệu thô giá rẻ trên Cloud Storage (như Amazon S3).
+  - Khi cần phân tích, bật máy chủ tính toán mạnh lên xử lý, tính toán xong tắt đi để tiết kiệm chi phí. Không bị trói buộc máy chủ tính toán phải đi kèm ổ cứng đắt đỏ.
+- **Hệ sinh thái công cụ đa dạng:** Dễ dàng tích hợp các dịch vụ AI, trực quan hóa và bảo mật có sẵn của nhà cung cấp Cloud.
+
+---
+
+## Edge Computing (Tính toán biên) là gì?
+
+**Định nghĩa:** Là kiến trúc xử lý dữ liệu ngay tại thiết bị đầu cuối đặt ở biên mạng (gần nơi dữ liệu sinh ra nhất) thay vì gửi toàn bộ dữ liệu thô về máy chủ đám mây trung tâm.
+
+*Analogy:* Giống như hệ thống phản xạ không điều kiện của cơ thể người. Khi tay chạm vào vật nóng, dây thần kinh tại ngón tay lập tức gửi lệnh rụt tay lại (xử lý tại Edge) để tự vệ tức thời, thay vì truyền tín hiệu lên não bộ phân tích rồi mới truyền lệnh ngược lại (độ trễ cao).
+
+```mermaid
+graph LR
+    A["Cảm biến / Camera biên"] --> B["Thiết bị Edge (Xử lý tức thời)"]
+    B -->|"Gửi báo cáo / Dữ liệu tinh lọc"| C["Cloud trung tâm (Lưu trữ dài hạn)"]
+```
+
+---
+
+## Phân chia xử lý thông minh: Edge vs Cloud
+
+| Tiêu chí | Edge Computing (Biên) | Cloud Computing (Trung tâm) |
+| :--- | :--- | :--- |
+| **Vị trí** | Gần nguồn phát dữ liệu (Camera, Cảm biến). | Máy chủ trung tâm (cách xa hàng ngàn km). |
+| **Độ trễ** | Cực thấp (Micro-giây đến Mili-giây). | Cao hơn (Trễ truyền tải mạng internet). |
+| **Băng thông**| Tiết kiệm (Chỉ gửi dữ liệu đã tinh lọc). | Tốn kém (Gửi toàn bộ dữ liệu thô). |
+| **Tính toán** | Hạn chế (Thiết bị nhỏ, pin yếu). | Vô hạn (Siêu máy chủ, nguồn điện mạnh). |
+| **Mục đích** | Phản hồi khẩn cấp, lọc nhiễu dữ liệu. | Lưu trữ lịch sử dài hạn, phân tích tổng hợp. |
+
+---
+
+## Ví dụ thực tế: Camera thông minh & Xe tự hành
+
+**Camera giao thông AI tại Việt Nam:**
+
+- **Tại Edge (Camera trên cột điện):** Chạy thuật toán AI nhỏ để nhận dạng biển số xe vi phạm tốc độ và chụp ảnh cắt nhỏ biển số.
+- **Tại Cloud (Trung tâm điều hành):** Nhận ảnh biển số nhỏ gửi về để đối chiếu dữ liệu chủ xe, xuất hóa đơn phạt nguội và thống kê mật độ giao thông theo tháng.
+
+**Xe tự hành:**
+
+- Nếu xe tự hành gửi toàn bộ dữ liệu video camera thô về Cloud để AI trên Cloud quyết định phanh xe khi thấy chướng ngại vật, độ trễ truyền dẫn internet (dù chỉ 0.5 giây) sẽ dẫn đến tai nạn thảm khốc. Quyết định phanh phải được xử lý ngay lập tức tại chip máy tính trên xe (Edge).
+
+---
+
+## Data Lakehouse là gì?
+
+**Hiện tượng Data Swamp (Đầm lầy dữ liệu):**
+
+- Data Lake truyền thống chứa hàng triệu tệp tin thô lộn xộn. Do không có cơ chế quản lý cấu trúc dữ liệu lúc ghi và thiếu tính nhất quán ACID, sau vài năm dữ liệu bị trùng lặp, lỗi định dạng, chồng chéo lẫn nhau khiến không ai dám dùng để làm báo cáo phân tích.
+
+**Sự ra đời của Data Lakehouse:**
+
+- Là kiến trúc dữ liệu hiện đại kết hợp trực tiếp ưu điểm của cả hai thế giới:
+  - Sự linh hoạt và chi phí rẻ của **Data Lake**.
+  - Khả năng quản lý cấu trúc dữ liệu, tối ưu hóa hiệu năng truy vấn và hỗ trợ ACID transactions của **Data Warehouse**.
+
+---
+
+## Kiến trúc Data Lakehouse
+
+Data Lakehouse chèn một **Metadata Layer (Lớp siêu dữ liệu)** ngay phía trên lưu trữ tệp thô của Data Lake để thực hiện quản lý:
+
+```mermaid
+graph TD
+    A["Tầng ứng dụng: BI Reports, Machine Learning"] --> B["Lớp Siêu dữ liệu: Metadata, ACID Transactions, Schema Management"]
+    B --> C["Tầng Lưu trữ giá rẻ: Data Lake (Parquet/S3/HDFS)"]
+```
+
+**Các tính năng cốt lõi của lớp Metadata:**
+
+1. **Hỗ trợ ACID:** Đảm bảo không bao giờ có lỗi hỏng dữ liệu khi nhiều tiến trình ETL cùng ghi và nhiều nhà phân tích cùng đọc một lúc.
+2. **Schema Enforcement:** Ngăn chặn việc ghi tệp chứa dữ liệu rác, lỗi cấu trúc vào hồ.
+3. **Time Travel:** Cho phép truy vấn dữ liệu tại một thời điểm cụ thể trong quá khứ.
+
+---
+
+## Định dạng Parquet: Columnar Storage
+
+Trong Data Lakehouse, dữ liệu thường được lưu trữ dưới định dạng mở **Parquet**:
+
+- **Lưu trữ theo cột (Columnar Storage):** Thay vì lưu dữ liệu theo từng hàng (như CSV), Parquet gom dữ liệu của cùng một cột nằm cạnh nhau trên đĩa cứng.
+- **Ưu điểm lớn trong Big Data:**
+  - *Nén dữ liệu cực tốt:* Do các giá trị trong cùng một cột có cùng kiểu dữ liệu (ví dụ toàn là số), thuật toán nén hoạt động hiệu quả hơn, tiết kiệm đến 70% dung lượng đĩa.
+  - *Truy xuất thông minh:* Khi chạy truy vấn tính tổng cột "Doanh thu", hệ thống chỉ đọc đúng vùng dữ liệu của cột đó mà bỏ qua toàn bộ các cột khác (tên khách, địa chỉ, số điện thoại), giảm tối đa RAM và thời gian quét đĩa.
+
+---
+
+## Delta Lake: Một triển khai phổ biến
+
+**Delta Lake** là một lớp lưu trữ mã nguồn mở chạy trực tiếp trên nền tảng Apache Spark để biến Data Lake thông thường thành Data Lakehouse:
+
+- Nó tạo ra một thư mục ẩn chứa nhật ký giao dịch (`_delta_log`) bên cạnh các tệp dữ liệu Parquet.
+- Mọi thao tác ghi dữ liệu mới đều được ghi nhận vào nhật ký này trước khi áp dụng. Nếu quá trình ghi bị lỗi giữa chừng, Delta Lake sẽ tự động cuộn ngược (rollback) lại phiên bản trước đó nhờ tính chất Atomicity của ACID, ngăn ngừa dữ liệu lỗi.
+- *Ví dụ ứng dụng:* Grab sử dụng Delta Lake để ghi nhận hàng tỷ tọa độ GPS di chuyển mỗi ngày mà vẫn đảm bảo tính nhất quán cho các báo cáo doanh thu tài chính sau đó.
+
+---
+
+## So sánh: Warehouse vs Lake vs Lakehouse
+
+| Tiêu chí | Data Warehouse | Data Lake | Data Lakehouse |
+| :--- | :--- | :--- | :--- |
+| **Định dạng dữ liệu**| Cấu trúc hoàn toàn | Mọi loại dữ liệu thô | Mọi loại dữ liệu thô |
+| **Cơ chế Schema** | Schema-on-Write | Schema-on-Read | Schema-on-Read & Enforcement |
+| **Tính chất ACID** | Hỗ trợ đầy đủ | Không hỗ trợ | Hỗ trợ đầy đủ |
+| **Chi phí lưu trữ**| Đắt đỏ | Rất rẻ | Rất rẻ |
+| **Hiệu năng BI** | Rất tốt | Kém | Tốt đến Rất tốt |
+| **Phù hợp AI/ML** | Hạn chế | Rất tốt | Rất tốt |
+
+---
+
+## Tóm tắt bài học
+
+| Khái niệm | Ý nghĩa cốt lõi | Ứng dụng thực tế |
+| :--- | :--- | :--- |
+| **Public Cloud** | Thuê hạ tầng co giãn, chuyển đổi chi phí CapEx sang OpEx. | VNPAY co giãn máy chủ xử lý giao dịch dịp khuyến mãi. |
+| **Hybrid Cloud** | Kết hợp On-premise để bảo mật dữ liệu và Cloud để tính toán lớn. | Ngân hàng lưu hồ sơ gốc ở quầy và đẩy log phi cấu trúc lên Cloud. |
+| **Edge Computing** | Xử lý dữ liệu ngay tại thiết bị biên để giảm độ trễ. | Camera AI nhận diện biển số tại trạm thu phí cao tốc. |
+| **Data Lakehouse** | Tích hợp lớp siêu dữ liệu ACID lên hồ dữ liệu Parquet giá rẻ. | Grab lưu trữ log định vị GPS phục vụ phân tích mà không lo lỗi tệp. |
+
+---
+
+## Câu hỏi ôn tập & Thảo luận
+
+1. Phân biệt sự khác biệt về mặt tài chính giữa chi phí đầu tư ban đầu (CapEx) và chi phí vận hành (OpEx) khi doanh nghiệp lựa chọn giữa On-premise và Public Cloud.
+2. Tại sao một hệ thống camera giám sát an ninh trong ngân hàng lại không nên gửi toàn bộ video ghi hình chất lượng cao về Cloud 24/7? Hãy thiết kế giải pháp kết hợp Edge và Cloud cho bài toán này.
+3. Giải thích cơ chế giúp tính năng "Time Travel" trong Data Lakehouse hoạt động và ứng dụng thực tế của nó trong việc đối soát các giao dịch tài chính bị tranh chấp.
+
+---
+
+## Bài tập về nhà
+
+**Yêu cầu tự học và thực hành:**
+
+- Đọc kỹ tài liệu tự học: `SinhVien/session-02-sv.qmd`.
+- Hoàn thành bài tập thực hành trên máy tính: `SinhVien/Exercises/exercise-session-02.md`.
+- Chạy thử mã Python so sánh tốc độ đọc và dung lượng lưu trữ giữa tệp CSV truyền thống và tệp Parquet dạng cột.
+- Sử dụng AI để thảo luận về rủi ro bảo mật dữ liệu và Vendor Lock-in khi đưa Big Data lên đám mây.
+
+> **Chuẩn bị cho Chương tiếp theo:** Tìm hiểu về các công nghệ Thu thập và nạp dữ liệu lớn (Big Data Ingestion).
